@@ -9,25 +9,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="そらとふく" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23bg)'/%3E%3Cpath d='M118 52a46 46 0 1 0 32 79 38 38 0 1 1-32-79z' fill='%23fde68a'/%3E%3Cpath d='M138 48l4 11 11 4-11 4-4 11-4-11-11-4 11-4z' fill='%2338bdf8'/%3E%3Ccircle cx='56' cy='58' r='4' fill='%23ffffff' fill-opacity='0.85'/%3E%3Ccircle cx='146' cy='106' r='3' fill='%23fde68a' fill-opacity='0.85'/%3E%3C/svg%3E" />
-  <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23bg)'/%3E%3Cpath d='M118 52a46 46 0 1 0 32 79 38 38 0 1 1-32-79z' fill='%23fde68a'/%3E%3Cpath d='M138 48l4 11 11 4-11 4-4 11-4-11-11-4 11-4z' fill='%2338bdf8'/%3E%3Ccircle cx='56' cy='58' r='4' fill='%23ffffff' fill-opacity='0.85'/%3E%3Ccircle cx='146' cy='106' r='3' fill='%23fde68a' fill-opacity='0.85'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23bg)'/%3E%3Cpath d='M118 52a46 46 0 1 0 32 79 38 38 0 1 1-32-79z' fill='%23fde68a'/%3E%3Cpath d='M138 48l4 11 11 4-11 4-4 11-4-11-11-4 11-4z' fill='%2338bdf8'/%3E%3Ccircle cx='56' cy='58' r='4' fill='%23ffffff' fill-opacity='0.85'/%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
   <link id="pwaManifest" rel="manifest" href="" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    :root {
-      color-scheme: dark;
-    }
+    :root { color-scheme: dark; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
       background-color: #080d1a;
       background-image:
-        radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.45), transparent),
-        radial-gradient(1.5px 1.5px at 34% 8%, rgba(186,230,253,0.4), transparent),
-        radial-gradient(1px 1px at 67% 14%, rgba(253,230,138,0.45), transparent),
-        radial-gradient(1px 1px at 88% 22%, rgba(255,255,255,0.35), transparent),
-        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(30, 58, 138, 0.35), transparent);
+        radial-gradient(1px 1px at 15% 12%, rgba(255,255,255,0.45), transparent),
+        radial-gradient(1.5px 1.5px at 78% 10%, rgba(253,230,138,0.45), transparent),
+        radial-gradient(ellipse 85% 40% at 50% -10%, rgba(30, 58, 138, 0.35), transparent);
       background-attachment: fixed;
     }
     .glass-card {
@@ -35,293 +31,304 @@
       backdrop-filter: blur(12px);
       border: 1px solid rgba(148, 163, 184, 0.14);
     }
-    .day-card-active {
-      background: linear-gradient(160deg, rgba(30, 58, 138, 0.55), rgba(15, 23, 42, 0.92));
-      border-color: rgba(96, 165, 250, 0.75);
-      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 10px 25px -8px rgba(37, 99, 235, 0.35);
-    }
-    .score-ring {
-      transition: stroke-dashoffset 0.5s ease;
-    }
+    .score-ring { transition: stroke-dashoffset 0.45s ease; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen antialiased selection:bg-sky-500/30">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-10 space-y-5">
 
-    <!-- Header & Location Controls -->
-    <header class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-sky-500 to-amber-300 p-[1px] shrink-0 shadow-lg shadow-sky-900/30">
-          <div class="w-full h-full rounded-[15px] bg-slate-950/90 flex items-center justify-center">
-            <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+    <!-- Header -->
+    <header class="space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-sky-500 to-amber-300 p-[1px] shrink-0">
+            <div class="w-full h-full rounded-[11px] bg-slate-950/90 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">そらとふく</h1>
+            <span id="dataSourceBadge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/80">読込中...</span>
           </div>
         </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">そらとふく</h1>
-            <span id="dataSourceBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/80">
-              読み込み中...
-            </span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-400">毎日の天気・服装アドバイス・マルチモデル雲量推測＆100段階天体観測スコア</p>
+
+        <div class="flex items-center gap-1.5">
+          <button id="openSearchBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700 transition">
+            <i data-lucide="map-pin-plus" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>地点追加</span>
+          </button>
+          <button id="refreshBtn" type="button" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 text-slate-300 border border-slate-700 transition" title="最新データを再取得">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div id="locationPills" class="flex flex-wrap items-center gap-1.5"></div>
-        <button id="openSearchBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700 transition">
-          <i data-lucide="map-pin-plus" class="w-3.5 h-3.5 text-sky-400"></i>
-          <span>地点を追加</span>
+      <div id="locationPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <!-- Desktop Tab Bar -->
+      <nav aria-label="ページ切替" class="hidden md:grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800">
+        <button type="button" data-tab="home" class="tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>パッと見</span>
         </button>
-        <button id="refreshBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700 transition" title="最新データを再取得">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-300"></i>
-          <span class="hidden sm:inline">更新</span>
+        <button type="button" data-tab="clothing" class="tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="shirt" class="w-4 h-4"></i><span>服装</span>
         </button>
-      </div>
+        <button type="button" data-tab="astro" class="tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="telescope" class="w-4 h-4"></i><span>星空スコア</span>
+        </button>
+        <button type="button" data-tab="clouds" class="tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="cloud-moon" class="w-4 h-4"></i><span>雲量・モデル</span>
+        </button>
+      </nav>
     </header>
 
-    <!-- 7-Day At-a-Glance Strip -->
-    <section aria-label="週間パッと見ボード" class="space-y-2.5">
-      <div class="flex items-center justify-between flex-wrap gap-2">
-        <h2 class="text-sm font-semibold text-slate-300 flex items-center gap-2">
-          <i data-lucide="calendar-days" class="w-4 h-4 text-sky-400"></i>
-          <span>7日間のパッと見予報（タップで詳細切替）</span>
-        </h2>
-        <span id="activeLocationMeta" class="text-xs text-slate-400"></span>
-      </div>
-      <div id="weekGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
-    </section>
+    <!-- Day Selector (Detail Tabs) -->
+    <div id="subDayPickerWrap" class="hidden">
+      <div id="subDayPicker" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
 
-    <!-- Main Selected Day Dashboard -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-      <!-- Left Pillar: Daily Clothing Recommendation -->
-      <section class="lg:col-span-6 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-        <div class="space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-3">
+    <!-- TAB 1: HOME (パッと見) -->
+    <section id="view-home" class="tab-view space-y-5">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <div id="homeWeatherIcon" class="p-3 rounded-2xl bg-slate-800/90 flex items-center justify-center shrink-0"></div>
             <div>
-              <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-500/15 text-sky-300">
-                  <i data-lucide="shirt" class="w-4 h-4"></i>
-                </span>
-                <h2 class="text-base sm:text-lg font-bold text-white">服装のおすすめ</h2>
-              </div>
-              <p id="clothingDateSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
-            </div>
-
-            <!-- Sensitivity Toggle -->
-            <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-700/70" role="group" aria-label="体感の好み">
-              <button type="button" data-sens="cold" class="sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">寒がり</button>
-              <button type="button" data-sens="normal" class="sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">標準</button>
-              <button type="button" data-sens="warm" class="sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">暑がり</button>
+              <div id="homeDateLabel" class="text-xs font-semibold text-sky-300">最新データを取得しています...</div>
+              <div id="homeWeatherLabel" class="text-lg sm:text-xl font-bold text-white mt-0.5">—</div>
+              <div id="homeRainWind" class="text-xs text-slate-400"></div>
             </div>
           </div>
-
-          <!-- Weather & Headline Banner -->
-          <div id="clothingHeadlineBox" class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-3 flex-wrap">
-              <div class="flex items-center gap-3">
-                <div id="detailWeatherIcon" class="w-11 h-11 rounded-xl bg-slate-800/90 flex items-center justify-center text-sky-300 shrink-0"></div>
-                <div>
-                  <div id="clothingHeadline" class="text-base font-bold text-white"></div>
-                  <div id="detailWeatherText" class="text-xs text-slate-300"></div>
-                </div>
-              </div>
-              <div class="text-right">
-                <div id="detailTempRange" class="text-lg font-bold tracking-tight"></div>
-                <div id="detailTempMeta" class="text-[11px] text-slate-400"></div>
-              </div>
-            </div>
-            <div id="clothingAlertTags" class="flex flex-wrap gap-1.5"></div>
+          <div class="text-right shrink-0">
+            <div id="homeTempRange" class="text-2xl sm:text-3xl font-bold tracking-tight"></div>
+            <div id="homeApparent" class="text-[11px] text-slate-400"></div>
           </div>
-
-          <!-- 4 Outfit Layers -->
-          <div id="outfitLayersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <!-- Night Stargazing Wear Box -->
-        <div id="nightWearBox" class="rounded-xl bg-indigo-950/45 border border-indigo-500/25 p-3.5 space-y-1.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" id="goClothingBtn" class="text-left rounded-2xl bg-slate-900/75 hover:bg-slate-900 border border-slate-800 hover:border-sky-500/40 p-4 transition flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-sky-300 flex items-center gap-1.5"><i data-lucide="shirt" class="w-3.5 h-3.5"></i><span>おすすめの服装</span></span>
+                <span id="homeClothTag" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-200 border border-sky-500/30"></span>
+              </div>
+              <p id="homeClothHeadline" class="text-sm font-medium text-slate-100 leading-snug"></p>
+            </div>
+            <div class="text-[11px] text-sky-400 font-medium flex items-center gap-1">
+              <span>詳しいコーデ・夜間防寒を見る</span><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </div>
+          </button>
+
+          <button type="button" id="goAstroBtn" class="text-left rounded-2xl bg-slate-900/75 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/40 p-4 transition flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="space-y-1">
+                <span class="text-xs font-semibold text-amber-300 flex items-center gap-1.5"><i data-lucide="telescope" class="w-3.5 h-3.5"></i><span>今夜の天体観測</span></span>
+                <div id="homeAstroVerdict" class="text-sm font-bold text-white"></div>
+                <div id="homeAstroWindow" class="text-[11px] text-slate-300"></div>
+              </div>
+              <div class="relative w-14 h-14 shrink-0">
+                <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+                  <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="5"></circle>
+                  <circle id="homeScoreRing" class="score-ring" cx="30" cy="30" r="24" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"></circle>
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center"><span id="homeScoreNum" class="text-sm font-bold text-white">0</span></div>
+              </div>
+            </div>
+            <div class="text-[11px] text-amber-300 font-medium flex items-center gap-1">
+              <span>100点内訳・月相・スポット比較を見る</span><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4 text-sky-400"></i><span>7日間のパッと見予報</span></h2>
+          <span class="text-[11px] text-slate-400">タップで日を切替</span>
+        </div>
+        <div id="weekList" class="divide-y divide-slate-800/80"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CLOTHING (服装) -->
+    <section id="view-clothing" class="tab-view hidden space-y-4">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">服装のおすすめ</h2>
+            <p id="clothingDateSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-700/70">
+            <button type="button" data-sens="cold" class="sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">寒がり</button>
+            <button type="button" data-sens="normal" class="sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">標準</button>
+            <button type="button" data-sens="warm" class="sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">暑がり</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3">
+              <div id="detailWeatherIcon" class="w-11 h-11 rounded-xl bg-slate-800/90 flex items-center justify-center shrink-0"></div>
+              <div>
+                <div id="clothingHeadline" class="text-sm sm:text-base font-bold text-white"></div>
+                <div id="detailWeatherText" class="text-xs text-slate-300 mt-0.5"></div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div id="detailTempRange" class="text-lg font-bold"></div>
+              <div id="detailTempMeta" class="text-[11px] text-slate-400"></div>
+            </div>
+          </div>
+          <div id="clothingAlertTags" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="outfitLayersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div class="rounded-2xl bg-indigo-950/45 border border-indigo-500/25 p-4 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-indigo-200 flex items-center gap-1.5">
-              <i data-lucide="moon-star" class="w-3.5 h-3.5 text-amber-300"></i>
-              <span>夜間に天体観測へ行く場合の装備</span>
-            </span>
+            <span class="text-xs font-semibold text-indigo-200 flex items-center gap-1.5"><i data-lucide="moon-star" class="w-3.5 h-3.5 text-amber-300"></i><span>夜間に天体観測へ行く場合の装備</span></span>
             <span id="nightMinTempBadge" class="text-xs font-bold text-amber-200"></span>
           </div>
           <p id="nightWearText" class="text-xs text-slate-300 leading-relaxed"></p>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Right Pillar: Stargazing Condition (100-Point Multi-Model Engine) -->
-      <section class="lg:col-span-6 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-        <div class="space-y-4">
-          <div class="flex items-start justify-between gap-3 flex-wrap">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-400/15 text-amber-300">
-                  <i data-lucide="telescope" class="w-4 h-4"></i>
-                </span>
-                <h2 class="text-base sm:text-lg font-bold text-white">天体観測おすすめ度 (100段階)</h2>
-              </div>
-              <p id="astroDateSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="modelConfidencePill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700"></span>
-              <span id="astroVerdictPill" class="px-3 py-1 rounded-full text-xs font-bold border"></span>
-            </div>
+    <!-- TAB 3: ASTRO (星空スコア) -->
+    <section id="view-astro" class="tab-view hidden space-y-4">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">天体観測おすすめ度</h2>
+            <p id="astroDateSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
           </div>
-
-          <!-- Score Gauge + Moon Phase -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- Score Ring -->
-            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 flex items-center gap-4">
-              <div class="relative w-20 h-20 shrink-0">
-                <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
-                  <circle cx="40" cy="40" r="33" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="7"></circle>
-                  <circle id="scoreRingCircle" class="score-ring" cx="40" cy="40" r="33" fill="none" stroke="#34d399" stroke-width="7" stroke-linecap="round" stroke-dasharray="207.35" stroke-dashoffset="207.35"></circle>
-                </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <span id="astroScoreNum" class="text-xl font-bold text-white leading-none">0</span>
-                  <span class="text-[10px] text-slate-400 mt-0.5">/ 100</span>
-                </div>
-              </div>
-              <div class="min-w-0 space-y-1">
-                <div id="astroVerdictTitle" class="text-sm font-bold text-white"></div>
-                <p id="astroBestWindow" class="text-xs text-sky-300 font-medium"></p>
-                <p id="astroReasonText" class="text-[11px] text-slate-400 leading-snug"></p>
-              </div>
-            </div>
-
-            <!-- Moon Phase Card -->
-            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 flex items-center gap-3.5">
-              <div id="moonSvgContainer" class="w-16 h-16 shrink-0 flex items-center justify-center"></div>
-              <div class="min-w-0 space-y-1">
-                <div class="text-[11px] text-slate-400">月相・月明かり</div>
-                <div id="moonPhaseName" class="text-sm font-bold text-white"></div>
-                <div id="moonStatsText" class="text-xs text-slate-300"></div>
-                <div id="moonImpactText" class="text-[11px] text-amber-300/90"></div>
-              </div>
-            </div>
+          <div class="flex items-center gap-1.5">
+            <span id="modelConfidencePill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700"></span>
+            <span id="astroVerdictPill" class="px-3 py-1 rounded-full text-xs font-bold border"></span>
           </div>
-
-          <!-- 100-Point Score Breakdown -->
-          <div class="rounded-xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-2">
-            <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span class="font-semibold text-slate-200">100点評価の内訳（3モデル統合推測）</span>
-              <span id="effectiveCloudLabel"></span>
-            </div>
-            <div id="scoreBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
-          </div>
-
-          <!-- 4 Night Metrics -->
-          <div id="astroMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         </div>
 
-        <!-- Sun / Twilight Footer -->
-        <div class="rounded-xl bg-slate-900/60 border border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-          <div class="flex items-center gap-4 flex-wrap">
-            <span class="inline-flex items-center gap-1.5">
-              <i data-lucide="sunrise" class="w-4 h-4 text-amber-300"></i>
-              <span>日の出 <strong id="sunriseTime" class="text-white"></strong></span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <i data-lucide="sunset" class="w-4 h-4 text-orange-400"></i>
-              <span>日の入り <strong id="sunsetTime" class="text-white"></strong></span>
-            </span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 flex items-center gap-4">
+            <div class="relative w-20 h-20 shrink-0">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="33" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="7"></circle>
+                <circle id="scoreRingCircle" class="score-ring" cx="40" cy="40" r="33" fill="none" stroke="#34d399" stroke-width="7" stroke-linecap="round" stroke-dasharray="207.35" stroke-dashoffset="207.35"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="astroScoreNum" class="text-xl font-bold text-white leading-none">0</span>
+                <span class="text-[10px] text-slate-400 mt-0.5">/ 100</span>
+              </div>
+            </div>
+            <div class="min-w-0 space-y-1">
+              <div id="astroVerdictTitle" class="text-sm font-bold text-white"></div>
+              <p id="astroBestWindow" class="text-xs text-sky-300 font-medium"></p>
+              <p id="astroReasonText" class="text-[11px] text-slate-400 leading-snug"></p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 flex items-center gap-3.5">
+            <div id="moonSvgContainer" class="w-16 h-16 shrink-0 flex items-center justify-center"></div>
+            <div class="min-w-0 space-y-1">
+              <div class="text-[11px] text-slate-400">月相・月明かり</div>
+              <div id="moonPhaseName" class="text-sm font-bold text-white"></div>
+              <div id="moonStatsText" class="text-xs text-slate-300"></div>
+              <div id="moonImpactText" class="text-[11px] text-amber-300/90"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="astroMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-200">100点評価の内訳</span>
+            <span id="effectiveCloudLabel" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div id="scoreBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/60 border border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+          <div class="flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5"><i data-lucide="sunrise" class="w-4 h-4 text-amber-300"></i><span>日の出 <strong id="sunriseTime" class="text-white"></strong></span></span>
+            <span class="inline-flex items-center gap-1.5"><i data-lucide="sunset" class="w-4 h-4 text-orange-400"></i><span>日の入り <strong id="sunsetTime" class="text-white"></strong></span></span>
           </div>
           <span id="locationBortleText" class="text-[11px] text-slate-400"></span>
         </div>
-      </section>
-    </main>
-
-    <!-- Multi-Model Cloud Inference & Satellite Cross-Check Section -->
-    <section class="glass-card rounded-2xl p-5 space-y-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="satellite" class="w-4 h-4 text-sky-400"></i>
-            <span>マルチモデル雲量推測（GPV/SCW・Windy相当モデル統合）</span>
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">
-            気象庁JMA（GPV/SCWの基盤モデル 50%）・ECMWF IFS（Windy標準 30%）・NOAA GFS（Windy比較 20%）の夜間雲量と低・中・上層雲から星の見えやすさを推測します
-          </p>
-        </div>
-
-        <!-- Direct Satellite / External Cross-Check Links -->
-        <div id="externalSatelliteLinks" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- 3-Model Comparison Bars -->
-        <div id="multiModelBars" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 id="spotCompareTitle" class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="compass" class="w-4 h-4 text-amber-300"></i><span>登録スポット比較</span></h3>
+          <span class="text-[11px] text-slate-400">タップで切替</span>
+        </div>
+        <div id="spotCompareGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
 
-        <!-- Low / Mid / High Cloud Layer Breakdown -->
-        <div class="lg:col-span-5 rounded-xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-2.5">
+    <!-- TAB 4: CLOUDS & MODELS (雲量・モデル) -->
+    <section id="view-clouds" class="tab-view hidden space-y-4">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">時間帯別の雲量・気温</h2>
+            <p class="text-xs text-slate-400">棒：3モデル統合雲量 ／ 破線：JMA・ECMWF</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-700/70">
+            <button type="button" data-chart-mode="night" class="chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">夜間 (18–05時)</button>
+            <button type="button" data-chart-mode="all24" class="chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">24時間</button>
+          </div>
+        </div>
+        <div class="relative h-64 w-full"><canvas id="hourlyChart"></canvas></div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="satellite" class="w-4 h-4 text-sky-400"></i><span>3モデル夜間雲量比較（GPV/SCW・Windy相当）</span></h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">JMA 50%・ECMWF 30%・GFS 20% の重み付けで統合しています</p>
+        </div>
+        <div id="multiModelBars" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-200">雲の高さ別内訳（夜間平均）</span>
             <span class="text-[10px] text-slate-400">低・中層雲ほど星を遮断</span>
           </div>
           <div id="cloudLayerBars" class="space-y-2"></div>
         </div>
-      </div>
-    </section>
-
-    <!-- Hourly Cloud & Temperature Chart -->
-    <section class="glass-card rounded-2xl p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="cloud-moon" class="w-4 h-4 text-sky-400"></i>
-            <span>時間帯別のモデル別雲量・気温推移</span>
-          </h2>
-          <p class="text-xs text-slate-400">棒グラフは3モデル統合雲量、破線でJMA（GPV/SCW相当）とECMWF（Windy標準）の差を確認できます</p>
-        </div>
-        <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-700/70">
-          <button type="button" data-chart-mode="night" class="chart-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition">夜間フォーカス (18–05時)</button>
-          <button type="button" data-chart-mode="all24" class="chart-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition">24時間全体</button>
+        <div class="space-y-2 pt-1">
+          <div class="text-xs font-semibold text-slate-300">衛星画像・実測レーダーで最終確認</div>
+          <div id="externalSatelliteLinks" class="flex flex-wrap items-center gap-2"></div>
         </div>
       </div>
-      <div class="relative h-64 w-full">
-        <canvas id="hourlyChart"></canvas>
-      </div>
-    </section>
 
-    <!-- Spot Comparison Strip -->
-    <section class="glass-card rounded-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between flex-wrap gap-2">
-        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-          <i data-lucide="compass" class="w-4 h-4 text-amber-300"></i>
-          <span id="spotCompareTitle">登録スポットの夜間観測コンディション比較</span>
-        </h2>
-        <span class="text-xs text-slate-400">スポットをクリックして切り替え</span>
-      </div>
-      <div id="spotCompareGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <footer class="rounded-2xl bg-slate-900/50 border border-slate-800/80 px-4 py-3 text-[11px] text-slate-400 space-y-1">
+        <div><strong class="text-slate-300">出典：</strong>Open-Meteo API（JMA Seamless / ECMWF IFS / NOAA GFS / Geocoding）</div>
+        <div id="lastUpdatedText" class="text-slate-500"></div>
+      </footer>
     </section>
-
-    <!-- Attribution & Transparency Footer -->
-    <footer class="rounded-2xl bg-slate-900/50 border border-slate-800/80 px-4 py-3 text-[11px] text-slate-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div>
-        <strong class="text-slate-300">データ出典：</strong>
-        Open-Meteo Weather Forecast API（JMA Seamless / ECMWF IFS 0.25° / NOAA GFS Seamless）・Open-Meteo Geocoding API。衛星画像や2kmメッシュの実測確認は上部の Windy・SCW・GPV リンクから直接参照できます。
-      </div>
-      <div id="lastUpdatedText" class="shrink-0 text-slate-500"></div>
-    </footer>
   </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="モバイルナビゲーション" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90 px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button type="button" data-tab="home" class="tab-btn-mobile flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>パッと見</span></button>
+      <button type="button" data-tab="clothing" class="tab-btn-mobile flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition"><i data-lucide="shirt" class="w-4 h-4"></i><span>服装</span></button>
+      <button type="button" data-tab="astro" class="tab-btn-mobile flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition"><i data-lucide="telescope" class="w-4 h-4"></i><span>星空</span></button>
+      <button type="button" data-tab="clouds" class="tab-btn-mobile flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition"><i data-lucide="cloud-moon" class="w-4 h-4"></i><span>雲量</span></button>
+    </div>
+  </nav>
 
   <!-- Add Location Modal -->
   <div id="searchModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="glass-card w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl border border-slate-700">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white flex items-center gap-2">
-          <i data-lucide="search" class="w-4 h-4 text-sky-400"></i>
-          <span>観測地・市区町村を追加</span>
-        </h3>
-        <button id="closeSearchBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="search" class="w-4 h-4 text-sky-400"></i><span>観測地・市区町村を追加</span></h3>
+        <button id="closeSearchBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="citySearchForm" class="flex gap-2">
-        <input id="citySearchInput" type="text" placeholder="例: 秩父市、軽井沢、種子島、渋谷..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+        <input id="citySearchInput" type="text" placeholder="例: 秩父市、軽井沢、種子島..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
         <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition shrink-0">検索</button>
       </form>
       <div id="citySearchResults" class="space-y-2 max-h-60 overflow-y-auto">
@@ -330,28 +337,25 @@
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-xs rounded-xl bg-slate-800 border border-slate-600 px-4 py-2.5 text-xs text-slate-100 shadow-xl"></div>
+  <div id="toast" class="fixed bottom-20 md:bottom-5 right-4 z-50 hidden max-w-xs rounded-xl bg-slate-800 border border-slate-600 px-4 py-2.5 text-xs text-slate-100 shadow-xl"></div>
 
   <script>
-    const FALLBACK_SNAPSHOT = {};
-
     const PRESET_LOCATIONS = [
-      { id: 'saitama', name: 'さいたま市桜区', sub: '現在地・大学周辺', lat: 35.8559, lon: 139.6098, bortleLabel: '都市部 (光害多め・月や惑星向け)' },
-      { id: 'higashikurume', name: '東久留米市', sub: '自宅エリア', lat: 35.7580, lon: 139.5297, bortleLabel: '郊外都市 (明るい星・月・惑星向け)' },
-      { id: 'okutama', name: '奥多摩湖 (大麦代駐車場)', sub: '標高530m・観測スポット', lat: 35.7896, lon: 139.0431, bortleLabel: '暗い夜空 (星景・星雲・天の川向け)' }
+      { id: 'saitama', name: 'さいたま市桜区', sub: '現在地・大学周辺', lat: 35.8559, lon: 139.6098, bortleLabel: '都市部 (月・惑星向け)' },
+      { id: 'higashikurume', name: '東久留米市', sub: '自宅エリア', lat: 35.7580, lon: 139.5297, bortleLabel: '郊外都市 (明るい星・月向け)' },
+      { id: 'okutama', name: '奥多摩湖', sub: '大麦代駐車場・標高530m', lat: 35.7896, lon: 139.0431, bortleLabel: '暗い夜空 (星景・天の川向け)' }
     ];
-
     const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
     const state = {
       locations: [...PRESET_LOCATIONS],
       activeLocationId: 'saitama',
       selectedDayIndex: 0,
+      activeTab: 'home',
       sensitivity: 'normal',
       chartMode: 'night',
       weatherCache: {},
-      dataSource: 'snapshot',
+      dataSource: 'loading',
       lastUpdated: '取得中...',
       chartInstance: null
     };
@@ -361,22 +365,15 @@
       const savedSens = localStorage.getItem('sorafuku_sens');
       const savedCustom = localStorage.getItem('sorafuku_custom_locs');
       if (savedCustom) {
-        const parsed = JSON.parse(savedCustom);
-        if (Array.isArray(parsed)) {
-          parsed.forEach(c => {
-            if (c && c.id && c.name && typeof c.lat === 'number' && typeof c.lon === 'number') {
-              if (!state.locations.some(l => l.id === c.id)) state.locations.push(c);
-            }
-          });
-        }
+        JSON.parse(savedCustom).forEach(c => {
+          if (c && c.id && c.name && typeof c.lat === 'number' && !state.locations.some(l => l.id === c.id)) {
+            state.locations.push(c);
+          }
+        });
       }
       if (savedLoc && state.locations.some(l => l.id === savedLoc)) state.activeLocationId = savedLoc;
       if (['cold', 'normal', 'warm'].includes(savedSens)) state.sensitivity = savedSens;
     } catch (_) {}
-
-    Object.keys(FALLBACK_SNAPSHOT).forEach(k => {
-      state.weatherCache[k] = FALLBACK_SNAPSHOT[k];
-    });
 
     function savePrefs() {
       try {
@@ -393,12 +390,10 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
-    function safeNum(val, fallback) {
-      return (typeof val === 'number' && !Number.isNaN(val)) ? val : fallback;
-    }
+    function safeNum(v, fb) { return (typeof v === 'number' && !Number.isNaN(v)) ? v : fb; }
 
     function wmoInfo(code) {
       if (code === 0) return { label: '快晴', icon: 'sun', color: 'text-amber-300' };
@@ -412,36 +407,22 @@
       if ([95, 96, 99].includes(code)) return { label: '雷雨', icon: 'cloud-lightning', color: 'text-amber-400' };
       return { label: '曇り', icon: 'cloud', color: 'text-slate-300' };
     }
-
-    function isRainCode(code) {
-      return [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code);
-    }
-    function isSnowCode(code) {
-      return [71, 73, 75, 77, 85, 86].includes(code);
-    }
+    const isRainCode = c => [51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(c);
+    const isSnowCode = c => [71,73,75,77,85,86].includes(c);
 
     function formatDateLabel(isoDate, idx) {
       const [y, m, d] = isoDate.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const wd = WEEKDAYS[dt.getDay()];
-      return {
-        short: `${m}/${d}`,
-        weekday: wd,
-        full: `${y}年${m}月${d}日 (${wd})`,
-        isToday: idx === 0
-      };
+      const wd = WEEKDAYS[new Date(y, m - 1, d).getDay()];
+      return { short: `${m}/${d}`, weekday: wd, full: `${y}年${m}月${d}日 (${wd})`, isToday: idx === 0 };
     }
 
     function getMoonPhase(isoDate) {
       const [y, m, d] = isoDate.split('-').map(Number);
-      const targetMs = Date.UTC(y, m - 1, d, 13, 0, 0);
-      const refNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
       const synodic = 29.53058867;
-      const daysSince = (targetMs - refNewMoonMs) / 86400000;
+      const daysSince = (Date.UTC(y, m - 1, d, 13, 0, 0) - Date.UTC(2000, 0, 6, 18, 14, 0)) / 86400000;
       const age = ((daysSince % synodic) + synodic) % synodic;
       const phaseRatio = age / synodic;
       const illumination = Math.round(((1 - Math.cos(2 * Math.PI * phaseRatio)) / 2) * 100);
-
       let name = '三日月';
       if (age < 1.5 || age > 28.0) name = '新月';
       else if (age < 6.0) name = '三日月';
@@ -451,960 +432,419 @@
       else if (age < 21.0) name = '居待月〜下弦前';
       else if (age < 23.8) name = '下弦の月';
       else name = '有明月';
-
-      let impact = '月明かりが少なく暗い星も見やすい';
-      if (illumination >= 75) impact = '月明かりが強め（月・惑星観測向き）';
-      else if (illumination >= 40) impact = '中程度の月明かり（星景・明るい星座向き）';
-
+      const impact = illumination >= 75 ? '月明かりが強め（月・惑星向き）' : illumination >= 40 ? '中程度の月明かり（星景・星座向き）' : '月明かりが少なく暗い星も見やすい';
       return { age: age.toFixed(1), phaseRatio, illumination, name, impact };
     }
 
     function renderMoonSvg(phaseRatio) {
-      const r = 24, cx = 32, cy = 32;
-      const waxing = phaseRatio <= 0.5;
-      const k = Math.cos(2 * Math.PI * phaseRatio);
-      const rx = Math.abs(k) * r;
-      const sweepOuter = waxing ? 1 : 0;
-      const sweepInner = (waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0));
-      const litPath = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${sweepOuter} ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z`;
-
-      return `
-        <svg viewBox="0 0 64 64" class="w-14 h-14 drop-shadow">
-          <defs>
-            <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="65%" stop-color="rgba(253,224,71,0.18)" />
-              <stop offset="100%" stop-color="rgba(253,224,71,0)" />
-            </radialGradient>
-          </defs>
-          <circle cx="32" cy="32" r="31" fill="url(#moonGlow)"></circle>
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="#1e293b" stroke="#475569" stroke-width="1.2"></circle>
-          <path d="${litPath}" fill="#fde68a"></path>
-        </svg>
-      `;
+      const r = 24, cx = 32, cy = 32, waxing = phaseRatio <= 0.5, k = Math.cos(2 * Math.PI * phaseRatio);
+      const rx = Math.abs(k) * r, so = waxing ? 1 : 0, si = waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+      const p = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${so} ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${si} ${cx} ${cy - r} Z`;
+      return `<svg viewBox="0 0 64 64" class="w-14 h-14"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#1e293b" stroke="#475569" stroke-width="1.2"></circle><path d="${p}" fill="#fde68a"></path></svg>`;
     }
 
-    // Extract multi-model cloud metrics at hour index i
     function getHourCloudModels(h, i) {
-      const baseCloud = safeNum(h.cloud_cover ? h.cloud_cover[i] : null, 50);
-
-      const jma = safeNum(h.cloud_cover_jma_seamless ? h.cloud_cover_jma_seamless[i] : null, null);
-      const ecmwf = safeNum(h.cloud_cover_ecmwf_ifs025 ? h.cloud_cover_ecmwf_ifs025[i] : null, null);
-      const gfs = safeNum(h.cloud_cover_gfs_seamless ? h.cloud_cover_gfs_seamless[i] : null, null);
-
-      const jmaVal = jma !== null ? jma : baseCloud;
-      const ecmwfVal = ecmwf !== null ? ecmwf : baseCloud;
-      const gfsVal = gfs !== null ? gfs : baseCloud;
-
-      // Weighted ensemble: JMA (GPV/SCW) 50%, ECMWF (Windy) 30%, GFS (Windy) 20%
-      const ensembleTotal = Math.round(jmaVal * 0.50 + ecmwfVal * 0.30 + gfsVal * 0.20);
-
-      // Layer-weighted cloud cover (average across available models)
-      const avgLayer = (prefix) => {
-        const vals = [
-          safeNum(h[`${prefix}_jma_seamless`] ? h[`${prefix}_jma_seamless`][i] : null, null),
-          safeNum(h[`${prefix}_ecmwf_ifs025`] ? h[`${prefix}_ecmwf_ifs025`][i] : null, null),
-          safeNum(h[`${prefix}_gfs_seamless`] ? h[`${prefix}_gfs_seamless`][i] : null, null)
-        ].filter(v => v !== null);
+      const base = safeNum(h.cloud_cover ? h.cloud_cover[i] : null, 50);
+      const jma = safeNum(h.cloud_cover_jma_seamless ? h.cloud_cover_jma_seamless[i] : null, base);
+      const ecmwf = safeNum(h.cloud_cover_ecmwf_ifs025 ? h.cloud_cover_ecmwf_ifs025[i] : null, base);
+      const gfs = safeNum(h.cloud_cover_gfs_seamless ? h.cloud_cover_gfs_seamless[i] : null, base);
+      const ensemble = Math.round(jma * 0.50 + ecmwf * 0.30 + gfs * 0.20);
+      const avgLayer = prefix => {
+        const vals = ['jma_seamless', 'ecmwf_ifs025', 'gfs_seamless']
+          .map(m => safeNum(h[`${prefix}_${m}`] ? h[`${prefix}_${m}`][i] : null, null))
+          .filter(v => v !== null);
         return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
       };
-
-      const low = avgLayer('cloud_cover_low');
-      const mid = avgLayer('cloud_cover_mid');
-      const high = avgLayer('cloud_cover_high');
-
-      // Effective optical cloud cover for stargazing: low (1.0), mid (0.85), high cirrus (0.35)
-      let effective = ensembleTotal;
-      if (low !== null && mid !== null && high !== null) {
-        const layerEst = Math.min(100, Math.round(low * 1.0 + mid * 0.85 + high * 0.35));
-        effective = Math.round(ensembleTotal * 0.45 + layerEst * 0.55);
-      }
-
+      const low = avgLayer('cloud_cover_low'), mid = avgLayer('cloud_cover_mid'), high = avgLayer('cloud_cover_high');
+      const effective = (low !== null && mid !== null && high !== null)
+        ? Math.round(ensemble * 0.45 + Math.min(100, low * 1.0 + mid * 0.85 + high * 0.35) * 0.55)
+        : ensemble;
       return {
-        jma: Math.round(jmaVal),
-        ecmwf: Math.round(ecmwfVal),
-        gfs: Math.round(gfsVal),
-        ensemble: ensembleTotal,
-        effective,
-        low: low !== null ? low : ensembleTotal,
-        mid: mid !== null ? mid : Math.round(ensembleTotal * 0.6),
-        high: high !== null ? high : Math.round(ensembleTotal * 0.4)
+        jma: Math.round(jma), ecmwf: Math.round(ecmwf), gfs: Math.round(gfs), ensemble, effective,
+        low: low ?? ensemble, mid: mid ?? Math.round(ensemble * 0.6), high: high ?? Math.round(ensemble * 0.4)
       };
     }
 
     function getNightHours(data, dayIndex) {
-      const h = data.hourly;
-      const start = dayIndex * 24 + 19;
-      const end = Math.min(h.time.length - 1, dayIndex * 24 + 27);
-      const list = [];
+      const h = data.hourly, start = dayIndex * 24 + 19, end = Math.min(h.time.length - 1, dayIndex * 24 + 27), list = [];
       for (let i = start; i <= end; i++) {
         if (i < 0 || i >= h.time.length) continue;
-        const cm = getHourCloudModels(h, i);
         list.push({
-          time: h.time[i],
-          hourLabel: h.time[i].slice(11, 16),
-          temp: safeNum(h.temperature_2m[i], 5),
-          rainProb: safeNum(h.precipitation_probability[i], 0),
-          humidity: safeNum(h.relative_humidity_2m[i], 60),
-          windKmh: safeNum(h.wind_speed_10m[i], 5),
-          dewPoint: safeNum(h.dew_point_2m[i], 0),
-          ...cm
+          hourLabel: h.time[i].slice(11, 16), temp: safeNum(h.temperature_2m[i], 5),
+          rainProb: safeNum(h.precipitation_probability[i], 0), humidity: safeNum(h.relative_humidity_2m[i], 60),
+          windKmh: safeNum(h.wind_speed_10m[i], 5), dewPoint: safeNum(h.dew_point_2m[i], 0), ...getHourCloudModels(h, i)
         });
       }
       return list;
     }
 
     function evaluateStargazing(data, dayIndex) {
-      const night = getNightHours(data, dayIndex);
-      const isoDate = data.daily.time[dayIndex];
-      const moon = getMoonPhase(isoDate);
-
-      if (!night.length) {
-        return {
-          score: 0, verdictShort: '× 観測不可', verdictTitle: 'データ不足',
-          badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30', ringColor: '#fb7185',
-          avgCloud: 100, avgEffective: 100, avgJma: 100, avgEcmwf: 100, avgGfs: 100,
-          avgLow: 100, avgMid: 100, avgHigh: 100, spread: 0, confidenceLabel: '—',
-          maxRainProb: 100, avgHumidity: 90, minTemp: 0, avgWindMs: 0,
-          dewRisk: '高', minDewSpread: 0, bestWindow: '—', reason: '夜間データなし',
-          breakdown: { cloud: 0, rain: 0, transparency: 0, moon: 0, agreement: 0 }, moon
-        };
-      }
-
-      const avg = (key) => Math.round(night.reduce((s, x) => s + x[key], 0) / night.length);
-      const avgCloud = avg('ensemble');
-      const avgEffective = avg('effective');
-      const avgJma = avg('jma');
-      const avgEcmwf = avg('ecmwf');
-      const avgGfs = avg('gfs');
-      const avgLow = avg('low');
-      const avgMid = avg('mid');
-      const avgHigh = avg('high');
-
+      const night = getNightHours(data, dayIndex), moon = getMoonPhase(data.daily.time[dayIndex]);
+      const avg = k => Math.round(night.reduce((s, x) => s + x[k], 0) / (night.length || 1));
+      const avgCloud = avg('ensemble'), avgEffective = avg('effective'), avgJma = avg('jma'), avgEcmwf = avg('ecmwf'), avgGfs = avg('gfs');
+      const avgLow = avg('low'), avgMid = avg('mid'), avgHigh = avg('high');
       const spread = Math.max(avgJma, avgEcmwf, avgGfs) - Math.min(avgJma, avgEcmwf, avgGfs);
-      let confidenceLabel = '一致度: 高';
-      if (spread > 35) confidenceLabel = '一致度: 低 (予報割れ)';
-      else if (spread > 15) confidenceLabel = '一致度: 中';
-
+      const confidenceLabel = spread > 35 ? '一致度: 低' : spread > 15 ? '一致度: 中' : '一致度: 高';
       const maxRainProb = Math.round(Math.max(...night.map(x => x.rainProb)));
-      const avgHumidity = avg('humidity');
-      const minTemp = Math.min(...night.map(x => x.temp));
-      const avgWindMs = night.reduce((s, x) => s + x.windKmh, 0) / night.length / 3.6;
+      const avgHumidity = avg('humidity'), minTemp = Math.min(...night.map(x => x.temp));
+      const avgWindMs = night.reduce((s, x) => s + x.windKmh, 0) / (night.length || 1) / 3.6;
       const minDewSpread = Math.min(...night.map(x => x.temp - x.dewPoint));
 
-      // 100-Point Multi-Model Score Breakdown
       const cloudPts = Math.round(Math.max(0, 55 * (1 - avgEffective / 100)));
       const rainPts = Math.round(Math.max(0, 15 * (1 - maxRainProb / 100)));
       const transPts = Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 45) / 55)));
       const moonPts = Math.round(Math.max(0, 10 * (1 - moon.illumination / 100)));
       const agreePts = Math.round(Math.max(0, 10 * (1 - Math.min(spread, 50) / 50)));
-
       let total = Math.min(100, cloudPts + rainPts + transPts + moonPts + agreePts);
       if (maxRainProb >= 60 || avgEffective >= 85) total = Math.min(total, 20);
 
-      let verdictShort, verdictTitle, badgeClass, ringColor, reason;
-      if (total >= 80) {
-        verdictShort = '◎ 絶好';
-        verdictTitle = '絶好の観測日和';
-        badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
-        ringColor = '#34d399';
-        reason = '3モデルとも雲量が少なく、クリアな星空が高確率で期待できます。';
-      } else if (total >= 60) {
-        verdictShort = '○ 観測可';
-        verdictTitle = '観測チャンスあり';
-        badgeClass = 'bg-sky-500/15 text-sky-300 border-sky-500/35';
-        ringColor = '#38bdf8';
-        reason = '薄雲や一部雲があるものの、狙い目の時間帯なら十分観測できます。';
-      } else if (total >= 38) {
-        verdictShort = '△ 雲多め';
-        verdictTitle = '雲の切れ間狙い';
-        badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/35';
-        ringColor = '#fbbf24';
-        reason = spread > 30 ? 'モデル間で予報が割れています。直前の衛星画像（SCW/Windy）で要確認。' : '雲が広がりやすく、短時間の晴れ間待ちになりそうです。';
-      } else {
-        verdictShort = '× 厳しい';
-        verdictTitle = '観測は厳しい予報';
-        badgeClass = 'bg-rose-500/15 text-rose-300 border-rose-500/35';
-        ringColor = '#fb7185';
-        reason = maxRainProb >= 50 ? '降水予報のため屋外観測には不向きです。' : '厚い低・中層雲に覆われる見込みです。';
-      }
+      let verdictShort = '× 厳しい', verdictTitle = '観測は厳しい予報', badgeClass = 'bg-rose-500/15 text-rose-300 border-rose-500/35', ringColor = '#fb7185';
+      let reason = maxRainProb >= 50 ? '降水予報のため屋外観測には不向きです。' : '厚い低・中層雲に覆われる見込みです。';
+      if (total >= 80) { verdictShort = '◎ 絶好'; verdictTitle = '絶好の観測日和'; badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'; ringColor = '#34d399'; reason = '3モデルとも雲量が少なく、クリアな星空が期待できます。'; }
+      else if (total >= 60) { verdictShort = '○ 観測可'; verdictTitle = '観測チャンスあり'; badgeClass = 'bg-sky-500/15 text-sky-300 border-sky-500/35'; ringColor = '#38bdf8'; reason = '狙い目の時間帯を選べば十分観測できます。'; }
+      else if (total >= 38) { verdictShort = '△ 雲多め'; verdictTitle = '雲の切れ間狙い'; badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/35'; ringColor = '#fbbf24'; reason = spread > 30 ? 'モデル間で予報が割れています。直前のSCW/Windyで要確認。' : '雲が広がりやすく、短時間の晴れ間待ちになりそうです。'; }
 
-      // Best observing window based on effective cloud cover
       let bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
       night.forEach((pt, idx) => {
-        if (pt.effective <= 35 && pt.rainProb < 30) {
-          if (curStart === -1) curStart = idx;
-          curLen++;
-          if (curLen > bestLen) { bestLen = curLen; bestStart = curStart; }
-        } else {
-          curStart = -1; curLen = 0;
-        }
+        if (pt.effective <= 35 && pt.rainProb < 30) { if (curStart === -1) curStart = idx; curLen++; if (curLen > bestLen) { bestLen = curLen; bestStart = curStart; } }
+        else { curStart = -1; curLen = 0; }
       });
-
-      let bestWindow = '';
+      let bestWindow = '終夜 雲量多め';
       if (bestLen >= 2) {
-        const sLabel = night[bestStart].hourLabel;
-        const eIdx = Math.min(night.length - 1, bestStart + bestLen - 1);
-        const eHour = (parseInt(night[eIdx].hourLabel.slice(0, 2), 10) + 1) % 24;
-        bestWindow = `狙い目: ${sLabel}〜${String(eHour).padStart(2, '0')}:00`;
+        const eHour = (parseInt(night[Math.min(night.length - 1, bestStart + bestLen - 1)].hourLabel.slice(0, 2), 10) + 1) % 24;
+        bestWindow = `狙い目 ${night[bestStart].hourLabel}〜${String(eHour).padStart(2, '0')}:00`;
       } else {
         const minPt = night.reduce((a, b) => (a.effective <= b.effective ? a : b));
-        bestWindow = minPt.effective <= 55 ? `最も雲が少ない時刻: ${minPt.hourLabel} (実効雲量${minPt.effective}%)` : '終夜 雲量多め';
+        if (minPt.effective <= 55) bestWindow = `雲少なめ ${minPt.hourLabel} (${minPt.effective}%)`;
       }
-
-      let dewRisk = '低';
-      if (minDewSpread <= 2.5) dewRisk = '高 (ヒーター推奨)';
-      else if (minDewSpread <= 5.0) dewRisk = '中 (注意)';
-
+      const dewRisk = minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
       return {
-        score: total, verdictShort, verdictTitle, badgeClass, ringColor,
-        avgCloud, avgEffective, avgJma, avgEcmwf, avgGfs,
-        avgLow, avgMid, avgHigh, spread, confidenceLabel,
-        maxRainProb, avgHumidity, minTemp, avgWindMs,
-        dewRisk, minDewSpread, bestWindow, reason,
-        breakdown: { cloud: cloudPts, rain: rainPts, transparency: transPts, moon: moonPts, agreement: agreePts },
-        moon
+        score: total, verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective, avgJma, avgEcmwf, avgGfs,
+        avgLow, avgMid, avgHigh, spread, confidenceLabel, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread,
+        bestWindow, reason, breakdown: { cloud: cloudPts, rain: rainPts, transparency: transPts, moon: moonPts, agreement: agreePts }, moon
       };
     }
 
     function evaluateClothing(data, dayIndex, sensitivity) {
-      const d = data.daily;
-      const tMax = d.temperature_2m_max[dayIndex];
-      const tMin = d.temperature_2m_min[dayIndex];
-      const rainProb = d.precipitation_probability_max[dayIndex];
-      const windMax = d.wind_speed_10m_max[dayIndex];
-      const code = d.weather_code[dayIndex];
+      const d = data.daily, tMax = d.temperature_2m_max[dayIndex], tMin = d.temperature_2m_min[dayIndex];
+      const rainProb = d.precipitation_probability_max[dayIndex], windMax = d.wind_speed_10m_max[dayIndex], code = d.weather_code[dayIndex];
       const astro = evaluateStargazing(data, dayIndex);
-
-      const offset = sensitivity === 'cold' ? -2.0 : sensitivity === 'warm' ? 2.0 : 0.0;
-      const effDay = (tMax * 0.7 + tMin * 0.3) + offset;
-      const effNight = astro.minTemp + offset;
+      const offset = sensitivity === 'cold' ? -2 : sensitivity === 'warm' ? 2 : 0;
+      const effDay = (tMax * 0.7 + tMin * 0.3) + offset, effNight = astro.minTemp + offset;
 
       let shortTag, headline, outer, tops, bottoms, accessories;
-
-      if (effDay < 5) {
-        shortTag = '厚手ダウン';
-        headline = '真冬の厳寒対策を。防風アウターと小物までフル装備で';
-        outer = '厚手ダウンジャケット・防風ロングコート';
-        tops = '厚手ニット・フリース＋発熱保温インナー';
-        bottoms = '裏起毛パンツ・厚手デニム＋インナータイツ';
-        accessories = 'マフラー・手袋・ニット帽・使い捨てカイロ';
-      } else if (effDay < 10) {
-        shortTag = '冬コート';
-        headline = '冬本番の寒さ。しっかり暖かいコートとニットが安心';
-        outer = 'ダウンジャケット・ウールコート・中綿アウター';
-        tops = 'セーター・厚手スウェット＋長袖インナー';
-        bottoms = 'デニム・チノパン・ウールパンツ（朝晩はタイツ推奨）';
-        accessories = 'マフラー・手袋（朝晩の冷え込み対策）';
-      } else if (effDay < 15) {
-        shortTag = '軽アウター';
-        headline = '肌寒い一日。脱ぎ着しやすい重ね着で体温調整を';
-        outer = 'マウンテンパーカー・トレンチコート・軽めの中綿ジャケット';
-        tops = '長袖シャツ・ロンT＋カーディガンやパーカー';
-        bottoms = 'ロングパンツ・デニム・チノパン';
-        accessories = '薄手ストール（夕方以降の冷え対策）';
-      } else if (effDay < 20) {
-        shortTag = '羽織り＋長袖';
-        headline = '日中は過ごしやすい陽気。朝晩用に軽い羽織りを';
-        outer = 'シャツジャケット・薄手カーディガン・ブルゾン';
-        tops = '長袖Tシャツ・オックスフォードシャツ';
-        bottoms = 'チノパン・デニム・ワイドパンツ';
-        accessories = '温度調整しやすい羽織り';
-      } else if (effDay < 25) {
-        shortTag = '長袖・軽装';
-        headline = '快適な体感温度。日中ならトップス1枚でもOK';
-        outer = '不要（冷房や夜用に薄手シャツがあると安心）';
-        tops = '長袖シャツ・7分袖・半袖T＋薄手羽織り';
-        bottoms = '軽めのロングパンツ・クロップド丈';
-        accessories = '日差しが強い日は帽子・サングラス';
-      } else {
-        shortTag = '半袖・夏服';
-        headline = '暑さ対策を優先。通気性の良い涼しいスタイルで';
-        outer = '不要';
-        tops = '半袖Tシャツ・リネンシャツ・吸汗速乾トップス';
-        bottoms = 'ハーフパンツ・薄手ワイドパンツ';
-        accessories = '帽子・日焼け止め・水分補給ボトル';
-      }
+      if (effDay < 5) { shortTag = '厚手ダウン'; headline = '真冬の厳寒対策を。防風アウターと小物までフル装備で'; outer = '厚手ダウン・防風ロングコート'; tops = '厚手ニット＋発熱インナー'; bottoms = '裏起毛パンツ＋インナータイツ'; accessories = 'マフラー・手袋・ニット帽・カイロ'; }
+      else if (effDay < 10) { shortTag = '冬コート'; headline = '冬本番の寒さ。しっかり暖かいコートとニットが安心'; outer = 'ダウン・ウールコート・中綿アウター'; tops = 'セーター・厚手スウェット＋長袖インナー'; bottoms = 'デニム・チノパン（朝晩はタイツ推奨）'; accessories = 'マフラー・手袋'; }
+      else if (effDay < 15) { shortTag = '軽アウター'; headline = '肌寒い一日。脱ぎ着しやすい重ね着で体温調整を'; outer = 'マウンテンパーカー・トレンチ・軽中綿'; tops = '長袖シャツ＋カーディガンやパーカー'; bottoms = 'ロングパンツ・デニム'; accessories = '薄手ストール'; }
+      else if (effDay < 20) { shortTag = '羽織り＋長袖'; headline = '日中は過ごしやすい陽気。朝晩用に軽い羽織りを'; outer = 'シャツジャケット・薄手カーディガン'; tops = '長袖Tシャツ・シャツ'; bottoms = 'チノパン・デニム'; accessories = '温度調整用の羽織り'; }
+      else if (effDay < 25) { shortTag = '長袖・軽装'; headline = '快適な体感温度。日中ならトップス1枚でもOK'; outer = '不要（夜用に薄手シャツ）'; tops = '長袖シャツ・半袖T＋薄手羽織り'; bottoms = '軽めのロングパンツ'; accessories = '帽子・サングラス'; }
+      else { shortTag = '半袖・夏服'; headline = '暑さ対策を優先。通気性の良い涼しいスタイルで'; outer = '不要'; tops = '半袖Tシャツ・リネンシャツ'; bottoms = 'ハーフパンツ・薄手ワイドパンツ'; accessories = '帽子・日焼け止め・水分補給'; }
 
       const alerts = [];
-      if (isSnowCode(code)) {
-        shortTag = '雪・重防寒';
-        alerts.push({ text: '降雪予報：滑りにくい防寒靴・撥水アウター', cls: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30' });
-        accessories += '・防水防滑ブーツ・傘';
-      } else if (rainProb >= 50 || isRainCode(code)) {
-        shortTag = effDay < 12 ? '雨具＋防寒' : '雨具必須';
-        alerts.push({ text: `降水確率${rainProb}%：傘・撥水アウター・防水靴`, cls: 'bg-blue-500/15 text-blue-200 border-blue-500/30' });
-        accessories += '・折りたたみ傘または長傘・防水シューズ';
-      } else if (rainProb >= 30) {
-        alerts.push({ text: `降水確率${rainProb}%：折りたたみ傘があると安心`, cls: 'bg-sky-500/15 text-sky-200 border-sky-500/30' });
-      }
+      if (isSnowCode(code)) { shortTag = '雪・重防寒'; alerts.push({ text: '降雪予報：防滑ブーツ・撥水アウター', cls: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30' }); accessories += '・防水防滑ブーツ・傘'; }
+      else if (rainProb >= 50 || isRainCode(code)) { shortTag = effDay < 12 ? '雨具＋防寒' : '雨具必須'; alerts.push({ text: `降水確率${rainProb}%：傘・防水靴`, cls: 'bg-blue-500/15 text-blue-200 border-blue-500/30' }); accessories += '・傘・防水シューズ'; }
+      else if (rainProb >= 30) { alerts.push({ text: `降水確率${rainProb}%：折りたたみ傘推奨`, cls: 'bg-sky-500/15 text-sky-200 border-sky-500/30' }); }
+      if (tMax - tMin >= 9) alerts.push({ text: `寒暖差 ${(tMax - tMin).toFixed(1)}°C：重ね着推奨`, cls: 'bg-amber-500/15 text-amber-200 border-amber-500/30' });
+      if (windMax >= 15) alerts.push({ text: `風やや強め (${(windMax / 3.6).toFixed(1)}m/s)`, cls: 'bg-indigo-500/15 text-indigo-200 border-indigo-500/30' });
 
-      const diff = tMax - tMin;
-      if (diff >= 9) {
-        alerts.push({ text: `寒暖差 ${diff.toFixed(1)}°C：脱ぎ着できる重ね着推奨`, cls: 'bg-amber-500/15 text-amber-200 border-amber-500/30' });
-      }
-      if (windMax >= 15) {
-        alerts.push({ text: `風やや強め (${(windMax / 3.6).toFixed(1)}m/s)：防風素材が快適`, cls: 'bg-indigo-500/15 text-indigo-200 border-indigo-500/30' });
-      }
-
-      let nightWear = '';
-      if (effNight <= 0) {
-        nightWear = '氷点下レベルの冷え込みです。じっと待つ観測では体感以上に冷えるため、極暖インナー＋厚手ダウン＋オーバーパンツ＋防寒ブーツ＋カイロを推奨します。';
-      } else if (effNight <= 5) {
-        nightWear = '夜間は真冬並みに冷え込みます。日中の服装に加えてダウン・ネックウォーマー・手袋・厚手靴下を用意してください。';
-      } else if (effNight <= 11) {
-        nightWear = '夜露と放射冷却で冷えるため、防風ジャケットと薄手インナーの重ね着、温かい飲み物があると快適です。';
-      } else {
-        nightWear = '夜間も比較的穏やかですが、長時間の待機に備えて長袖の防風羽織りを1枚持参すると安心です。';
-      }
-      if (astro.minDewSpread <= 2.5) {
-        nightWear += ' また露点差が小さく結露リスクが高いため、機材にはレンズヒーターの装着をおすすめします。';
-      }
-
+      let nightWear = effNight <= 0 ? '氷点下レベルの冷え込みです。極暖インナー＋厚手ダウン＋オーバーパンツ＋防寒ブーツ＋カイロを推奨します。'
+        : effNight <= 5 ? '夜間は真冬並みに冷えます。ダウン・ネックウォーマー・手袋・厚手靴下を追加してください。'
+        : effNight <= 11 ? '夜露と放射冷却で冷えるため、防風ジャケットと薄手インナーの重ね着があると快適です。'
+        : '夜間も比較的穏やかですが、待機用に長袖の防風羽織りを1枚持参すると安心です。';
+      if (astro.minDewSpread <= 2.5) nightWear += ' 露点差が小さく結露しやすいため、レンズヒーターの装着をおすすめします。';
       return { shortTag, headline, outer, tops, bottoms, accessories, alerts, nightWear, nightMinTemp: astro.minTemp };
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(s => s.classList.toggle('hidden', s.id !== `view-${tabName}`));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = `tab-btn flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition ${b.dataset.tab === tabName ? 'bg-sky-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-slate-200'}`;
+      });
+      document.querySelectorAll('.tab-btn-mobile').forEach(b => {
+        b.className = `tab-btn-mobile flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition ${b.dataset.tab === tabName ? 'text-sky-300 bg-sky-500/15' : 'text-slate-400 hover:text-slate-200'}`;
+      });
+      document.getElementById('subDayPickerWrap').classList.toggle('hidden', tabName === 'home');
+      if (tabName === 'clouds') {
+        const loc = state.locations.find(l => l.id === state.activeLocationId) || state.locations[0];
+        if (state.weatherCache[loc.id]) renderHourlyChart(state.weatherCache[loc.id]);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function renderAll() {
       const loc = state.locations.find(l => l.id === state.activeLocationId) || state.locations[0];
-      const data = state.weatherCache[loc.id];
-      if (!data) return;
-
       renderHeader(loc);
-      renderWeekGrid(data);
-      renderDetailPanels(loc, data);
-      renderMultiModelSection(loc, data);
-      renderHourlyChart(data);
-      renderSpotCompare();
+      const data = state.weatherCache[loc.id];
+      if (!data) { if (window.lucide) lucide.createIcons(); return; }
+      renderSubDayPicker(data);
+      renderHomeTab(loc, data);
+      renderClothingTab(loc, data);
+      renderAstroTab(loc, data);
+      renderCloudsTab(loc, data);
       document.getElementById('lastUpdatedText').textContent = `最終更新: ${state.lastUpdated}`;
+      if (state.activeTab === 'clouds') renderHourlyChart(data);
       if (window.lucide) lucide.createIcons();
     }
 
     function renderHeader(activeLoc) {
       const badge = document.getElementById('dataSourceBadge');
-      if (state.dataSource === 'live') {
-        badge.textContent = '3モデル ライブ取得済';
-        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-      } else {
-        badge.textContent = '3モデル スナップショット表示中';
-        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/80';
-      }
-
-      document.getElementById('activeLocationMeta').textContent = `${activeLoc.name}（${activeLoc.sub || '登録地点'}）`;
-
+      badge.textContent = state.dataSource === 'live' ? '3モデル最新' : '取得中...';
+      badge.className = `text-[10px] font-medium px-2 py-0.5 rounded-full border ${state.dataSource === 'live' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-800/90 text-slate-300 border-slate-700/80'}`;
       const pillsEl = document.getElementById('locationPills');
-      pillsEl.innerHTML = state.locations.map(loc => {
-        const active = loc.id === activeLoc.id;
-        return `
-          <button type="button" data-loc-id="${loc.id}" class="loc-pill px-3 py-2 rounded-xl text-xs font-semibold transition border ${
-            active
-              ? 'bg-sky-500/20 text-sky-200 border-sky-400/60 shadow-sm'
-              : 'bg-slate-900/80 text-slate-300 border-slate-700/70 hover:bg-slate-800'
-          }">
-            ${loc.name}
-          </button>
-        `;
-      }).join('');
-
-      pillsEl.querySelectorAll('.loc-pill').forEach(btn => {
-        btn.addEventListener('click', () => selectLocation(btn.dataset.locId));
-      });
+      pillsEl.innerHTML = state.locations.map(loc => `<button type="button" data-loc-id="${loc.id}" class="loc-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${loc.id === activeLoc.id ? 'bg-sky-500/20 text-sky-200 border-sky-400/60' : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:bg-slate-800'}">${loc.name}</button>`).join('');
+      pillsEl.querySelectorAll('.loc-pill').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.locId)));
     }
 
-    function renderWeekGrid(data) {
-      const grid = document.getElementById('weekGrid');
-      const d = data.daily;
-      grid.innerHTML = d.time.map((iso, i) => {
+    function renderSubDayPicker(data) {
+      const el = document.getElementById('subDayPicker');
+      el.innerHTML = data.daily.time.map((iso, i) => {
         const dt = formatDateLabel(iso, i);
-        const wmo = wmoInfo(d.weather_code[i]);
-        const astro = evaluateStargazing(data, i);
-        const cloth = evaluateClothing(data, i, state.sensitivity);
-        const active = i === state.selectedDayIndex;
-
-        return `
-          <button type="button" data-day-idx="${i}" class="day-card text-left rounded-2xl p-3 border transition flex flex-col justify-between gap-2.5 ${
-            active ? 'day-card-active' : 'glass-card hover:border-slate-500/60'
-          }">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-bold ${active ? 'text-white' : 'text-slate-200'}">${dt.short} (${dt.weekday})</span>
-              ${dt.isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">今日</span>' : ''}
-            </div>
-
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <i data-lucide="${wmo.icon}" class="w-5 h-5 shrink-0 ${wmo.color}"></i>
-                <span class="text-[11px] text-slate-300 truncate">${wmo.label}</span>
-              </div>
-              <span class="text-[11px] text-sky-300 font-medium shrink-0">${d.precipitation_probability_max[i]}%</span>
-            </div>
-
-            <div class="flex items-baseline gap-1.5">
-              <span class="text-sm font-bold text-rose-300">${d.temperature_2m_max[i].toFixed(0)}°</span>
-              <span class="text-xs text-slate-500">/</span>
-              <span class="text-xs font-semibold text-sky-300">${d.temperature_2m_min[i].toFixed(0)}°</span>
-            </div>
-
-            <div class="space-y-1.5 pt-1 border-t border-slate-700/50">
-              <div class="inline-flex w-full items-center justify-between px-2 py-0.5 rounded-lg text-[11px] font-bold border ${astro.badgeClass}">
-                <span>${astro.verdictShort}</span>
-                <span>${astro.score}点</span>
-              </div>
-              <div class="text-[11px] text-slate-300 text-center truncate bg-slate-900/70 rounded-md py-0.5 px-1.5">
-                ${cloth.shortTag}
-              </div>
-            </div>
-          </button>
-        `;
+        return `<button type="button" data-sub-day="${i}" class="sub-day-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${i === state.selectedDayIndex ? 'bg-sky-500/20 text-sky-200 border-sky-400/60' : 'bg-slate-900/75 text-slate-400 border-slate-800'}">${dt.isToday ? '今日 ' : ''}${dt.short}(${dt.weekday})</button>`;
       }).join('');
-
-      grid.querySelectorAll('.day-card').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.selectedDayIndex = Number(btn.dataset.dayIdx);
-          renderAll();
-        });
-      });
+      el.querySelectorAll('.sub-day-btn').forEach(b => b.addEventListener('click', () => { state.selectedDayIndex = Number(b.dataset.subDay); renderAll(); }));
     }
 
-    function renderDetailPanels(loc, data) {
-      const i = state.selectedDayIndex;
-      const d = data.daily;
-      const dt = formatDateLabel(d.time[i], i);
-      const wmo = wmoInfo(d.weather_code[i]);
-      const astro = evaluateStargazing(data, i);
-      const cloth = evaluateClothing(data, i, state.sensitivity);
+    function renderHomeTab(loc, data) {
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i);
+      const wmo = wmoInfo(d.weather_code[i]), astro = evaluateStargazing(data, i), cloth = evaluateClothing(data, i, state.sensitivity);
+      document.getElementById('homeWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-7 h-7 ${wmo.color}"></i>`;
+      document.getElementById('homeDateLabel').textContent = `${dt.full} ・ ${loc.name}`;
+      document.getElementById('homeWeatherLabel').textContent = wmo.label;
+      document.getElementById('homeRainWind').textContent = `降水確率 ${d.precipitation_probability_max[i]}% ・ 風 ${(d.wind_speed_10m_max[i] / 3.6).toFixed(1)}m/s`;
+      document.getElementById('homeTempRange').innerHTML = `<span class="text-rose-300">${d.temperature_2m_max[i].toFixed(0)}°</span> <span class="text-slate-500 text-lg">/</span> <span class="text-sky-300">${d.temperature_2m_min[i].toFixed(0)}°</span>`;
+      document.getElementById('homeApparent').textContent = `体感 ${d.apparent_temperature_max[i].toFixed(0)}° / ${d.apparent_temperature_min[i].toFixed(0)}°`;
+      document.getElementById('homeClothTag').textContent = cloth.shortTag;
+      document.getElementById('homeClothHeadline').textContent = cloth.headline;
+      document.getElementById('homeAstroVerdict').textContent = `${astro.verdictShort}・${astro.verdictTitle}`;
+      document.getElementById('homeAstroWindow').textContent = `${astro.bestWindow} ・ 雲量${astro.avgCloud}%`;
+      const ring = document.getElementById('homeScoreRing');
+      ring.style.stroke = astro.ringColor; ring.style.strokeDashoffset = (150.8 * (1 - astro.score / 100)).toFixed(2);
+      document.getElementById('homeScoreNum').textContent = astro.score;
 
-      document.querySelectorAll('.sens-btn').forEach(btn => {
-        const active = btn.dataset.sens === state.sensitivity;
-        btn.className = `sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition ${
-          active ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'
-        }`;
-      });
+      const listEl = document.getElementById('weekList');
+      listEl.innerHTML = d.time.map((iso, idx) => {
+        const dayDt = formatDateLabel(iso, idx), dayWmo = wmoInfo(d.weather_code[idx]);
+        const dayAstro = evaluateStargazing(data, idx), dayCloth = evaluateClothing(data, idx, state.sensitivity);
+        const sel = idx === state.selectedDayIndex;
+        return `<button type="button" data-list-day="${idx}" class="week-row w-full py-3 px-2.5 rounded-xl flex items-center justify-between gap-2 transition text-left ${sel ? 'bg-sky-500/15 ring-1 ring-sky-500/40' : 'hover:bg-slate-800/50'}">
+          <div class="flex items-center gap-2 min-w-[90px]"><span class="text-xs font-bold ${sel ? 'text-white' : 'text-slate-200'}">${dayDt.short}(${dayDt.weekday})</span>${dayDt.isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">今日</span>' : ''}</div>
+          <div class="flex items-center gap-1.5 min-w-[68px]"><i data-lucide="${dayWmo.icon}" class="w-4 h-4 ${dayWmo.color} shrink-0"></i><span class="text-xs font-semibold text-rose-300">${d.temperature_2m_max[idx].toFixed(0)}°</span><span class="text-xs text-sky-300">${d.temperature_2m_min[idx].toFixed(0)}°</span></div>
+          <span class="hidden sm:inline-block text-[11px] text-slate-300 bg-slate-900/80 px-2.5 py-0.5 rounded-full border border-slate-800 truncate max-w-[110px]">${dayCloth.shortTag}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${dayAstro.badgeClass}">${dayAstro.verdictShort} ${dayAstro.score}点</span>
+        </button>`;
+      }).join('');
+      listEl.querySelectorAll('.week-row').forEach(b => b.addEventListener('click', () => { state.selectedDayIndex = Number(b.dataset.listDay); renderAll(); }));
+    }
 
+    function renderClothingTab(loc, data) {
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), wmo = wmoInfo(d.weather_code[i]), cloth = evaluateClothing(data, i, state.sensitivity);
+      document.querySelectorAll('.sens-btn').forEach(b => { b.className = `sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition ${b.dataset.sens === state.sensitivity ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'}`; });
       document.getElementById('clothingDateSubtitle').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('detailWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-6 h-6 ${wmo.color}"></i>`;
       document.getElementById('clothingHeadline').textContent = cloth.headline;
-      document.getElementById('detailWeatherText').textContent = `${wmo.label} ・ 降水確率 ${d.precipitation_probability_max[i]}% ・ 最大風速 ${(d.wind_speed_10m_max[i] / 3.6).toFixed(1)}m/s`;
+      document.getElementById('detailWeatherText').textContent = `${wmo.label} ・ 降水確率 ${d.precipitation_probability_max[i]}% ・ 風 ${(d.wind_speed_10m_max[i] / 3.6).toFixed(1)}m/s`;
       document.getElementById('detailTempRange').innerHTML = `<span class="text-rose-300">${d.temperature_2m_max[i].toFixed(1)}°</span> <span class="text-slate-500 text-sm">/</span> <span class="text-sky-300">${d.temperature_2m_min[i].toFixed(1)}°</span>`;
       document.getElementById('detailTempMeta').textContent = `体感 ${d.apparent_temperature_max[i].toFixed(0)}° / ${d.apparent_temperature_min[i].toFixed(0)}°`;
-
-      document.getElementById('clothingAlertTags').innerHTML = cloth.alerts.map(a =>
-        `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${a.cls}">${a.text}</span>`
-      ).join('');
-
-      const layers = [
-        { title: 'アウター', value: cloth.outer, icon: 'shield' },
-        { title: 'トップス', value: cloth.tops, icon: 'shirt' },
-        { title: 'ボトムス', value: cloth.bottoms, icon: 'footprints' },
-        { title: '小物・持ち物', value: cloth.accessories, icon: 'briefcase' }
-      ];
-      document.getElementById('outfitLayersGrid').innerHTML = layers.map(item => `
-        <div class="rounded-xl bg-slate-900/65 border border-slate-800 p-3 space-y-1">
-          <div class="text-[11px] font-semibold text-sky-300 flex items-center gap-1.5">
-            <i data-lucide="${item.icon}" class="w-3.5 h-3.5"></i>
-            <span>${item.title}</span>
-          </div>
-          <div class="text-xs text-slate-200 leading-relaxed">${item.value}</div>
-        </div>
-      `).join('');
-
+      document.getElementById('clothingAlertTags').innerHTML = cloth.alerts.map(a => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${a.cls}">${a.text}</span>`).join('');
+      document.getElementById('outfitLayersGrid').innerHTML = [
+        { t: 'アウター', v: cloth.outer, ic: 'shield' }, { t: 'トップス', v: cloth.tops, ic: 'shirt' },
+        { t: 'ボトムス', v: cloth.bottoms, ic: 'footprints' }, { t: '小物・持ち物', v: cloth.accessories, ic: 'briefcase' }
+      ].map(x => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-1"><div class="text-xs font-semibold text-sky-300 flex items-center gap-1.5"><i data-lucide="${x.ic}" class="w-3.5 h-3.5"></i><span>${x.t}</span></div><div class="text-xs text-slate-200 leading-relaxed">${x.v}</div></div>`).join('');
       document.getElementById('nightMinTempBadge').textContent = `夜間最低 ${cloth.nightMinTemp.toFixed(1)}°C`;
       document.getElementById('nightWearText').textContent = cloth.nightWear;
+    }
 
-      // Astro panel
-      document.getElementById('astroDateSubtitle').textContent = `${dt.short}(${dt.weekday}) 19:00 〜 翌03:00 の夜間マルチモデル評価`;
+    function renderAstroTab(loc, data) {
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), astro = evaluateStargazing(data, i);
+      document.getElementById('astroDateSubtitle').textContent = `${dt.short}(${dt.weekday}) 19:00 〜 翌03:00 ・ ${loc.name}`;
       document.getElementById('modelConfidencePill').textContent = astro.confidenceLabel;
       const pill = document.getElementById('astroVerdictPill');
-      pill.textContent = `${astro.verdictShort} (${astro.score}点)`;
-      pill.className = `px-3 py-1 rounded-full text-xs font-bold border ${astro.badgeClass}`;
-
-      const circ = 207.35;
+      pill.textContent = `${astro.verdictShort} (${astro.score}点)`; pill.className = `px-3 py-1 rounded-full text-xs font-bold border ${astro.badgeClass}`;
       const ring = document.getElementById('scoreRingCircle');
-      ring.style.stroke = astro.ringColor;
-      ring.style.strokeDashoffset = (circ * (1 - astro.score / 100)).toFixed(2);
+      ring.style.stroke = astro.ringColor; ring.style.strokeDashoffset = (207.35 * (1 - astro.score / 100)).toFixed(2);
       document.getElementById('astroScoreNum').textContent = astro.score;
       document.getElementById('astroVerdictTitle').textContent = astro.verdictTitle;
       document.getElementById('astroBestWindow').textContent = astro.bestWindow;
       document.getElementById('astroReasonText').textContent = astro.reason;
-
       document.getElementById('moonSvgContainer').innerHTML = renderMoonSvg(astro.moon.phaseRatio);
       document.getElementById('moonPhaseName').textContent = astro.moon.name;
       document.getElementById('moonStatsText').textContent = `月齢 ${astro.moon.age} ・ 輝面比 ${astro.moon.illumination}%`;
       document.getElementById('moonImpactText').textContent = astro.moon.impact;
-
+      document.getElementById('astroMetricsGrid').innerHTML = [
+        { l: '統合雲量', v: `${astro.avgCloud}%`, s: `実効 ${astro.avgEffective}%`, ic: 'cloud' },
+        { l: '夜間降水', v: `${astro.maxRainProb}%`, s: astro.maxRainProb < 20 ? '安心' : '注意', ic: 'droplets' },
+        { l: '結露リスク', v: astro.dewRisk, s: `露点差 ${astro.minDewSpread.toFixed(1)}°`, ic: 'thermometer-snowflake' },
+        { l: '夜間風速', v: `${astro.avgWindMs.toFixed(1)} m/s`, s: astro.avgWindMs <= 4 ? '安定' : 'ブレ注意', ic: 'wind' }
+      ].map(m => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3 space-y-1"><div class="text-[11px] text-slate-400 flex items-center gap-1"><i data-lucide="${m.ic}" class="w-3 h-3 text-sky-400"></i><span>${m.l}</span></div><div class="text-sm font-bold text-white">${m.v}</div><div class="text-[10px] text-slate-400">${m.s}</div></div>`).join('');
       document.getElementById('effectiveCloudLabel').textContent = `実効雲量 ${astro.avgEffective}%`;
-      const bdItems = [
-        { label: '実効雲量', pts: astro.breakdown.cloud, max: 55 },
-        { label: '降水耐性', pts: astro.breakdown.rain, max: 15 },
-        { label: '透明度', pts: astro.breakdown.transparency, max: 10 },
-        { label: '暗夜(月)', pts: astro.breakdown.moon, max: 10 },
-        { label: 'モデル一致', pts: astro.breakdown.agreement, max: 10 }
-      ];
-      document.getElementById('scoreBreakdownGrid').innerHTML = bdItems.map(b => {
-        const pct = Math.round((b.pts / b.max) * 100);
-        return `
-          <div class="rounded-lg bg-slate-950/70 border border-slate-800/90 px-2.5 py-2 space-y-1">
-            <div class="flex items-center justify-between text-[10px]">
-              <span class="text-slate-400">${b.label}</span>
-              <span class="font-bold text-slate-200">${b.pts}/${b.max}</span>
-            </div>
-            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-              <div class="h-full rounded-full ${pct >= 70 ? 'bg-emerald-400' : pct >= 40 ? 'bg-sky-400' : 'bg-amber-400'}" style="width:${pct}%"></div>
-            </div>
-          </div>
-        `;
+      document.getElementById('scoreBreakdownGrid').innerHTML = [
+        { l: '実効雲量', p: astro.breakdown.cloud, m: 55 }, { l: '降水耐性', p: astro.breakdown.rain, m: 15 },
+        { l: '透明度', p: astro.breakdown.transparency, m: 10 }, { l: '暗夜(月)', p: astro.breakdown.moon, m: 10 }, { l: '一致度', p: astro.breakdown.agreement, m: 10 }
+      ].map(b => {
+        const pct = Math.round((b.p / b.m) * 100);
+        return `<div class="rounded-xl bg-slate-950/70 border border-slate-800 px-2.5 py-2 space-y-1"><div class="flex justify-between text-[10px]"><span class="text-slate-400">${b.l}</span><span class="font-bold text-slate-200">${b.p}/${b.m}</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${pct >= 70 ? 'bg-emerald-400' : pct >= 40 ? 'bg-sky-400' : 'bg-amber-400'}" style="width:${pct}%"></div></div></div>`;
       }).join('');
-
-      const metrics = [
-        { label: '統合雲量', val: `${astro.avgCloud}%`, sub: `実効 ${astro.avgEffective}%`, icon: 'cloud' },
-        { label: '夜間降水確率', val: `${astro.maxRainProb}%`, sub: astro.maxRainProb < 20 ? '安心' : '注意', icon: 'droplets' },
-        { label: '結露リスク', val: astro.dewRisk.split(' ')[0], sub: `湿度${astro.avgHumidity}% / 露点差${astro.minDewSpread.toFixed(1)}°`, icon: 'thermometer-snowflake' },
-        { label: '夜間平均風速', val: `${astro.avgWindMs.toFixed(1)} m/s`, sub: astro.avgWindMs <= 4 ? '望遠鏡OK' : 'ブレ注意', icon: 'wind' }
-      ];
-      document.getElementById('astroMetricsGrid').innerHTML = metrics.map(m => `
-        <div class="rounded-xl bg-slate-900/65 border border-slate-800 p-3 space-y-1">
-          <div class="text-[11px] text-slate-400 flex items-center gap-1">
-            <i data-lucide="${m.icon}" class="w-3 h-3 text-sky-400"></i>
-            <span>${m.label}</span>
-          </div>
-          <div class="text-sm font-bold text-white">${m.val}</div>
-          <div class="text-[10px] text-slate-400 leading-tight">${m.sub}</div>
-        </div>
-      `).join('');
-
       document.getElementById('sunriseTime').textContent = d.sunrise[i] ? d.sunrise[i].slice(11, 16) : '--:--';
       document.getElementById('sunsetTime').textContent = d.sunset[i] ? d.sunset[i].slice(11, 16) : '--:--';
       document.getElementById('locationBortleText').textContent = loc.bortleLabel || '';
+
+      document.getElementById('spotCompareTitle').innerHTML = `<i data-lucide="compass" class="w-4 h-4 text-amber-300"></i><span>${dt.short}(${dt.weekday}) 夜のスポット比較</span>`;
+      const grid = document.getElementById('spotCompareGrid');
+      grid.innerHTML = state.locations.map(sLoc => {
+        const sData = state.weatherCache[sLoc.id];
+        if (!sData) return `<div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-3 text-xs text-slate-400">${sLoc.name} 読込中...</div>`;
+        const sAstro = evaluateStargazing(sData, state.selectedDayIndex);
+        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${sAstro.minTemp.toFixed(1)}°</div></button>`;
+      }).join('');
+      grid.querySelectorAll('.compare-card').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.compareLoc)));
     }
 
-    function renderMultiModelSection(loc, data) {
+    function renderCloudsTab(loc, data) {
       const astro = evaluateStargazing(data, state.selectedDayIndex);
+      document.getElementById('multiModelBars').innerHTML = [
+        { n: 'JMA (気象庁)', t: 'GPV・SCW相当 (50%)', v: astro.avgJma, a: 'bg-sky-400' },
+        { n: 'ECMWF IFS', t: 'Windy標準 (30%)', v: astro.avgEcmwf, a: 'bg-indigo-400' },
+        { n: 'NOAA GFS', t: 'Windy比較 (20%)', v: astro.avgGfs, a: 'bg-amber-400' }
+      ].map(m => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-2"><div class="flex justify-between"><span class="text-xs font-bold text-white">${m.n}</span><span class="text-base font-bold ${m.v <= 30 ? 'text-emerald-300' : m.v <= 65 ? 'text-amber-300' : 'text-rose-300'}">${m.v}%</span></div><div class="text-[10px] text-slate-400">${m.t}</div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${m.a}" style="width:${m.v}%"></div></div></div>`).join('');
+      document.getElementById('cloudLayerBars').innerHTML = [
+        { n: '低層雲 (星を強く遮断)', v: astro.avgLow, c: 'bg-rose-400' },
+        { n: '中層雲 (星を遮断)', v: astro.avgMid, c: 'bg-amber-400' },
+        { n: '上層雲 (薄雲・明るい星は透過)', v: astro.avgHigh, c: 'bg-sky-400' }
+      ].map(l => `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="text-slate-300">${l.n}</span><span class="font-bold text-white">${l.v}%</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${l.c}" style="width:${l.v}%"></div></div></div>`).join('');
       const windyUrl = `https://www.windy.com/?clouds,${loc.lat.toFixed(3)},${loc.lon.toFixed(3)},9`;
-
       document.getElementById('externalSatelliteLinks').innerHTML = `
-        <a href="${windyUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-500/35 transition">
-          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-          <span>Windy (雲量・現在地)</span>
-        </a>
-        <a href="https://supercweather.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/35 transition">
-          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-          <span>SCW (衛星・2km)</span>
-        </a>
-        <a href="https://weather-gpv.info/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-          <span>GPV気象予報</span>
-        </a>
-      `;
-
-      const models = [
-        { name: 'JMA (気象庁)', tag: 'GPV・SCW相当 / 重み50%', val: astro.avgJma, accent: 'bg-sky-400' },
-        { name: 'ECMWF IFS', tag: 'Windy標準 / 重み30%', val: astro.avgEcmwf, accent: 'bg-indigo-400' },
-        { name: 'NOAA GFS', tag: 'Windy比較 / 重み20%', val: astro.avgGfs, accent: 'bg-amber-400' }
-      ];
-      document.getElementById('multiModelBars').innerHTML = models.map(m => `
-        <div class="rounded-xl bg-slate-900/65 border border-slate-800 p-3.5 flex flex-col justify-between gap-2">
-          <div>
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-bold text-white">${m.name}</span>
-              <span class="text-base font-bold ${m.val <= 30 ? 'text-emerald-300' : m.val <= 65 ? 'text-amber-300' : 'text-rose-300'}">${m.val}%</span>
-            </div>
-            <div class="text-[10px] text-slate-400">${m.tag}</div>
-          </div>
-          <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
-            <div class="h-full rounded-full ${m.accent}" style="width:${m.val}%"></div>
-          </div>
-        </div>
-      `).join('');
-
-      const layers = [
-        { name: '低層雲 (星を強く遮断)', val: astro.avgLow, color: 'bg-rose-400' },
-        { name: '中層雲 (星を遮断)', val: astro.avgMid, color: 'bg-amber-400' },
-        { name: '上層雲 (薄雲・明るい星は透過)', val: astro.avgHigh, color: 'bg-sky-400' }
-      ];
-      document.getElementById('cloudLayerBars').innerHTML = layers.map(l => `
-        <div class="space-y-1">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-slate-300">${l.name}</span>
-            <span class="font-bold text-white">${l.val}%</span>
-          </div>
-          <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-            <div class="h-full rounded-full ${l.color}" style="width:${l.val}%"></div>
-          </div>
-        </div>
-      `).join('');
+        <a href="${windyUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-500/35 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>Windy (雲量)</span></a>
+        <a href="https://supercweather.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/35 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>SCW (衛星・2km)</span></a>
+        <a href="https://weather-gpv.info/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>GPV気象予報</span></a>`;
     }
 
     function renderHourlyChart(data) {
-      document.querySelectorAll('.chart-mode-btn').forEach(btn => {
-        const active = btn.dataset.chartMode === state.chartMode;
-        btn.className = `chart-mode-btn px-3 py-1 rounded-lg text-xs font-medium transition ${
-          active ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'
-        }`;
-      });
-
+      document.querySelectorAll('.chart-mode-btn').forEach(b => { b.className = `chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition ${b.dataset.chartMode === state.chartMode ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'}`; });
       const h = data.hourly;
-      let startIdx, endIdx;
-      if (state.chartMode === 'night') {
-        startIdx = state.selectedDayIndex * 24 + 18;
-        endIdx = Math.min(h.time.length - 1, state.selectedDayIndex * 24 + 29);
-      } else {
-        startIdx = state.selectedDayIndex * 24;
-        endIdx = Math.min(h.time.length - 1, state.selectedDayIndex * 24 + 23);
-      }
-
+      const start = state.chartMode === 'night' ? state.selectedDayIndex * 24 + 18 : state.selectedDayIndex * 24;
+      const end = Math.min(h.time.length - 1, state.chartMode === 'night' ? state.selectedDayIndex * 24 + 29 : state.selectedDayIndex * 24 + 23);
       const labels = [], ensemble = [], jmaArr = [], ecmwfArr = [], temps = [];
-      for (let idx = startIdx; idx <= endIdx; idx++) {
-        const cm = getHourCloudModels(h, idx);
-        labels.push(h.time[idx].slice(11, 16));
-        ensemble.push(cm.ensemble);
-        jmaArr.push(cm.jma);
-        ecmwfArr.push(cm.ecmwf);
-        temps.push(h.temperature_2m[idx]);
+      for (let i = start; i <= end; i++) {
+        const cm = getHourCloudModels(h, i);
+        labels.push(h.time[i].slice(11, 16)); ensemble.push(cm.ensemble); jmaArr.push(cm.jma); ecmwfArr.push(cm.ecmwf); temps.push(h.temperature_2m[i]);
       }
-
       const ctx = document.getElementById('hourlyChart').getContext('2d');
       if (state.chartInstance) state.chartInstance.destroy();
-
       state.chartInstance = new Chart(ctx, {
         data: {
           labels,
           datasets: [
-            {
-              type: 'bar',
-              label: '3モデル統合雲量 (%)',
-              data: ensemble,
-              yAxisID: 'yCloud',
-              backgroundColor: ensemble.map(c => c <= 30 ? 'rgba(52, 211, 153, 0.42)' : c <= 65 ? 'rgba(148, 163, 184, 0.30)' : 'rgba(100, 116, 139, 0.50)'),
-              borderColor: ensemble.map(c => c <= 30 ? 'rgba(52, 211, 153, 0.85)' : 'rgba(148, 163, 184, 0.55)'),
-              borderWidth: 1,
-              borderRadius: 5,
-              order: 4
-            },
-            {
-              type: 'line',
-              label: 'JMA (GPV/SCW相当 %)',
-              data: jmaArr,
-              yAxisID: 'yCloud',
-              borderColor: '#38bdf8',
-              borderDash: [4, 3],
-              borderWidth: 1.8,
-              pointRadius: 2,
-              tension: 0.3,
-              order: 3
-            },
-            {
-              type: 'line',
-              label: 'ECMWF (Windy標準 %)',
-              data: ecmwfArr,
-              yAxisID: 'yCloud',
-              borderColor: '#a78bfa',
-              borderDash: [2, 3],
-              borderWidth: 1.8,
-              pointRadius: 2,
-              tension: 0.3,
-              order: 2
-            },
-            {
-              type: 'line',
-              label: '気温 (°C)',
-              data: temps,
-              yAxisID: 'yTemp',
-              borderColor: '#fbbf24',
-              backgroundColor: 'rgba(251, 191, 36, 0.15)',
-              borderWidth: 2.5,
-              pointRadius: 3,
-              pointBackgroundColor: '#fde68a',
-              tension: 0.35,
-              order: 1
-            }
+            { type: 'bar', label: '統合雲量 (%)', data: ensemble, yAxisID: 'yCloud', backgroundColor: ensemble.map(c => c <= 30 ? 'rgba(52,211,153,0.42)' : 'rgba(148,163,184,0.35)'), borderRadius: 5, order: 4 },
+            { type: 'line', label: 'JMA (%)', data: jmaArr, yAxisID: 'yCloud', borderColor: '#38bdf8', borderDash: [4, 3], borderWidth: 1.8, pointRadius: 2, tension: 0.3, order: 3 },
+            { type: 'line', label: 'ECMWF (%)', data: ecmwfArr, yAxisID: 'yCloud', borderColor: '#a78bfa', borderDash: [2, 3], borderWidth: 1.8, pointRadius: 2, tension: 0.3, order: 2 },
+            { type: 'line', label: '気温 (°C)', data: temps, yAxisID: 'yTemp', borderColor: '#fbbf24', borderWidth: 2.5, pointRadius: 3, tension: 0.35, order: 1 }
           ]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: {
-              labels: { color: '#cbd5e1', font: { size: 11 } }
-            },
-            tooltip: {
-              backgroundColor: 'rgba(15, 23, 42, 0.95)',
-              titleColor: '#f8fafc',
-              bodyColor: '#e2e8f0',
-              borderColor: 'rgba(148,163,184,0.25)',
-              borderWidth: 1
-            }
-          },
+          responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
           scales: {
-            x: {
-              ticks: { color: '#94a3b8', font: { size: 11 } },
-              grid: { color: 'rgba(148,163,184,0.08)' }
-            },
-            yCloud: {
-              type: 'linear',
-              position: 'left',
-              min: 0,
-              max: 100,
-              ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v + '%' },
-              grid: { color: 'rgba(148,163,184,0.08)' }
-            },
-            yTemp: {
-              type: 'linear',
-              position: 'right',
-              ticks: { color: '#fde68a', font: { size: 11 }, callback: v => v + '°' },
-              grid: { drawOnChartArea: false }
-            }
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+            yCloud: { type: 'linear', position: 'left', min: 0, max: 100, ticks: { color: '#94a3b8', callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+            yTemp: { type: 'linear', position: 'right', ticks: { color: '#fde68a', callback: v => v + '°' }, grid: { drawOnChartArea: false } }
           }
         }
       });
     }
 
-    function renderSpotCompare() {
-      const grid = document.getElementById('spotCompareGrid');
-      const activeData = state.weatherCache[state.activeLocationId];
-      if (activeData) {
-        const dt = formatDateLabel(activeData.daily.time[state.selectedDayIndex], state.selectedDayIndex);
-        document.getElementById('spotCompareTitle').textContent = `${dt.short}(${dt.weekday}) 夜の観測スポット比較 (100段階)`;
-      }
-
-      grid.innerHTML = state.locations.map(loc => {
-        const data = state.weatherCache[loc.id];
-        const isSelected = loc.id === state.activeLocationId;
-        if (!data) {
-          return `<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-3.5 text-xs text-slate-400">${loc.name} — 読込中...</div>`;
-        }
-        const astro = evaluateStargazing(data, state.selectedDayIndex);
-        return `
-          <button type="button" data-compare-loc="${loc.id}" class="compare-card text-left rounded-xl p-3.5 border transition space-y-2 ${
-            isSelected
-              ? 'bg-sky-950/40 border-sky-400/60'
-              : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'
-          }">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-bold text-white truncate">${loc.name}</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${astro.badgeClass}">${astro.verdictShort} ${astro.score}点</span>
-            </div>
-            <div class="flex items-center justify-between text-xs text-slate-300">
-              <span>JMA <strong class="text-sky-300">${astro.avgJma}%</strong></span>
-              <span>ECMWF <strong class="text-indigo-300">${astro.avgEcmwf}%</strong></span>
-              <span>最低 <strong class="text-white">${astro.minTemp.toFixed(1)}°</strong></span>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      grid.querySelectorAll('.compare-card').forEach(btn => {
-        btn.addEventListener('click', () => selectLocation(btn.dataset.compareLoc));
-      });
-    }
-
     async function fetchLocationWeather(loc) {
-      const baseUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
-        + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset'
-        + '&hourly=temperature_2m,cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m,dew_point_2m'
-        + '&timezone=Asia%2FTokyo&forecast_days=7';
-      const mmUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
-        + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high'
-        + '&models=jma_seamless,ecmwf_ifs025,gfs_seamless'
-        + '&timezone=Asia%2FTokyo&forecast_days=7';
-
+      const baseUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&hourly=temperature_2m,cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m,dew_point_2m&timezone=Asia%2FTokyo&forecast_days=7`;
+      const mmUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&models=jma_seamless,ecmwf_ifs025,gfs_seamless&timezone=Asia%2FTokyo&forecast_days=7`;
       const [r1, r2] = await Promise.all([fetch(baseUrl), fetch(mmUrl)]);
       if (!r1.ok) throw new Error('HTTP ' + r1.status);
       const baseData = await r1.json();
       if (r2.ok) {
         const mmData = await r2.json();
-        if (mmData && mmData.hourly) {
-          Object.keys(mmData.hourly).forEach(k => {
-            if (k !== 'time') baseData.hourly[k] = mmData.hourly[k];
-          });
-        }
+        if (mmData && mmData.hourly) Object.keys(mmData.hourly).forEach(k => { if (k !== 'time') baseData.hourly[k] = mmData.hourly[k]; });
       }
       return baseData;
     }
 
-    async function refreshAllLocations(showSuccessToast) {
+    async function refreshAllLocations(notify) {
       try {
-        const results = await Promise.all(state.locations.map(async loc => {
-          const data = await fetchLocationWeather(loc);
-          return [loc.id, data];
-        }));
+        const results = await Promise.all(state.locations.map(async loc => [loc.id, await fetchLocationWeather(loc)]));
         results.forEach(([id, data]) => { state.weatherCache[id] = data; });
         state.dataSource = 'live';
         const now = new Date();
         state.lastUpdated = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         renderAll();
-        if (showSuccessToast) showToast('3モデルの最新天気・雲量データに更新しました');
+        if (notify) showToast('3モデルの最新データに更新しました');
       } catch (_) {
-        if (showSuccessToast) showToast('通信できないため保存済データを表示しています');
+        showToast('天気データの取得に失敗しました。通信環境をご確認ください');
       }
     }
 
     async function selectLocation(locId) {
-      state.activeLocationId = locId;
-      savePrefs();
+      state.activeLocationId = locId; savePrefs();
       const loc = state.locations.find(l => l.id === locId);
       if (loc && !state.weatherCache[locId]) {
-        try {
-          state.weatherCache[locId] = await fetchLocationWeather(loc);
-          state.dataSource = 'live';
-        } catch (_) {
-          showToast('この地点のデータを取得できませんでした');
-        }
+        try { state.weatherCache[locId] = await fetchLocationWeather(loc); state.dataSource = 'live'; }
+        catch (_) { showToast('この地点のデータを取得できませんでした'); }
       }
       renderAll();
     }
 
-    document.querySelectorAll('.sens-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.sensitivity = btn.dataset.sens;
-        savePrefs();
-        renderAll();
-      });
-    });
-
-    document.querySelectorAll('.chart-mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.chartMode = btn.dataset.chartMode;
-        const loc = state.locations.find(l => l.id === state.activeLocationId) || state.locations[0];
-        if (state.weatherCache[loc.id]) renderHourlyChart(state.weatherCache[loc.id]);
-      });
-    });
-
+    document.querySelectorAll('.tab-btn, .tab-btn-mobile').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('goClothingBtn').addEventListener('click', () => switchTab('clothing'));
+    document.getElementById('goAstroBtn').addEventListener('click', () => switchTab('astro'));
+    document.querySelectorAll('.sens-btn').forEach(b => b.addEventListener('click', () => { state.sensitivity = b.dataset.sens; savePrefs(); renderAll(); }));
+    document.querySelectorAll('.chart-mode-btn').forEach(b => b.addEventListener('click', () => {
+      state.chartMode = b.dataset.chartMode;
+      const loc = state.locations.find(l => l.id === state.activeLocationId) || state.locations[0];
+      if (state.weatherCache[loc.id]) renderHourlyChart(state.weatherCache[loc.id]);
+    }));
     document.getElementById('refreshBtn').addEventListener('click', () => refreshAllLocations(true));
 
-    const searchModal = document.getElementById('searchModal');
-    const openSearchBtn = document.getElementById('openSearchBtn');
-    const closeSearchBtn = document.getElementById('closeSearchBtn');
-    const citySearchForm = document.getElementById('citySearchForm');
-    const citySearchInput = document.getElementById('citySearchInput');
-    const citySearchResults = document.getElementById('citySearchResults');
-
-    function openModal() {
-      searchModal.classList.remove('hidden');
-      searchModal.classList.add('flex');
-      citySearchInput.focus();
-    }
-    function closeModal() {
-      searchModal.classList.add('hidden');
-      searchModal.classList.remove('flex');
-    }
-
-    openSearchBtn.addEventListener('click', openModal);
-    closeSearchBtn.addEventListener('click', closeModal);
+    const searchModal = document.getElementById('searchModal'), citySearchInput = document.getElementById('citySearchInput'), citySearchResults = document.getElementById('citySearchResults');
+    const closeModal = () => { searchModal.classList.add('hidden'); searchModal.classList.remove('flex'); };
+    document.getElementById('openSearchBtn').addEventListener('click', () => { searchModal.classList.remove('hidden'); searchModal.classList.add('flex'); citySearchInput.focus(); });
+    document.getElementById('closeSearchBtn').addEventListener('click', closeModal);
     searchModal.addEventListener('click', e => { if (e.target === searchModal) closeModal(); });
 
-    citySearchForm.addEventListener('submit', async e => {
+    document.getElementById('citySearchForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const q = citySearchInput.value.trim();
-      if (!q) return;
+      const q = citySearchInput.value.trim(); if (!q) return;
       citySearchResults.innerHTML = '<p class="text-xs text-slate-400">検索中...</p>';
       try {
         const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ja&format=json`);
-        if (!res.ok) throw new Error('Search failed');
-        const json = await res.json();
-        const items = json.results || [];
-        if (!items.length) {
-          citySearchResults.innerHTML = '<p class="text-xs text-amber-300">該当する地点が見つかりませんでした。別の地名でお試しください。</p>';
-          return;
-        }
-        citySearchResults.innerHTML = items.map((item, idx) => `
-          <button type="button" data-res-idx="${idx}" class="city-pick-btn w-full text-left rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 px-3.5 py-2.5 flex items-center justify-between gap-2 transition">
-            <div>
-              <div class="text-sm font-semibold text-white">${item.name}</div>
-              <div class="text-[11px] text-slate-400">${[item.admin1, item.country].filter(Boolean).join(' ・ ')} (${item.latitude.toFixed(2)}, ${item.longitude.toFixed(2)})</div>
-            </div>
-            <span class="text-xs text-sky-400 font-medium shrink-0">追加</span>
-          </button>
-        `).join('');
-
-        citySearchResults.querySelectorAll('.city-pick-btn').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const item = items[Number(btn.dataset.resIdx)];
-            const newId = 'custom_' + Math.round(item.latitude * 1000) + '_' + Math.round(item.longitude * 1000);
-            const newLoc = {
-              id: newId,
-              name: item.name,
-              sub: [item.admin1, item.country].filter(Boolean).join(' '),
-              lat: item.latitude,
-              lon: item.longitude,
-              bortleLabel: 'カスタム登録地点'
-            };
-            if (!state.locations.some(l => l.id === newId)) {
-              state.locations.push(newLoc);
-            }
-            closeModal();
-            showToast(`${item.name} の3モデル予報を取得中...`);
-            await selectLocation(newId);
-            showToast(`${item.name} を追加しました`);
-          });
-        });
-      } catch (_) {
-        citySearchResults.innerHTML = '<p class="text-xs text-rose-300">地点検索に接続できませんでした。ネットワーク接続をご確認ください。</p>';
-      }
+        const items = (await res.json()).results || [];
+        if (!items.length) { citySearchResults.innerHTML = '<p class="text-xs text-amber-300">該当する地点が見つかりませんでした。</p>'; return; }
+        citySearchResults.innerHTML = items.map((item, idx) => `<button type="button" data-res-idx="${idx}" class="city-pick-btn w-full text-left rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 px-3.5 py-2.5 flex items-center justify-between gap-2 transition"><div><div class="text-sm font-semibold text-white">${item.name}</div><div class="text-[11px] text-slate-400">${[item.admin1, item.country].filter(Boolean).join(' ・ ')}</div></div><span class="text-xs text-sky-400 font-medium">追加</span></button>`).join('');
+        citySearchResults.querySelectorAll('.city-pick-btn').forEach(btn => btn.addEventListener('click', async () => {
+          const item = items[Number(btn.dataset.resIdx)];
+          const newId = 'custom_' + Math.round(item.latitude * 1000) + '_' + Math.round(item.longitude * 1000);
+          if (!state.locations.some(l => l.id === newId)) state.locations.push({ id: newId, name: item.name, sub: [item.admin1, item.country].filter(Boolean).join(' '), lat: item.latitude, lon: item.longitude, bortleLabel: 'カスタム登録地点' });
+          closeModal(); showToast(`${item.name} を取得中...`); await selectLocation(newId); showToast(`${item.name} を追加しました`);
+        }));
+      } catch (_) { citySearchResults.innerHTML = '<p class="text-xs text-rose-300">地点検索に接続できませんでした。</p>'; }
     });
 
-    // Generate crisp PNG home-screen icon and inline Web App Manifest for Android/iOS standalone mode
     function setupPwaHomeScreen() {
       try {
-        const c = document.createElement('canvas');
-        c.width = 192;
-        c.height = 192;
-        const ctx = c.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 192, 192);
-        grad.addColorStop(0, '#0b1120');
-        grad.addColorStop(1, '#1e3a8a');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 192, 192);
-
-        // Crescent moon
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.arc(92, 98, 44, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#142454';
-        ctx.beginPath();
-        ctx.arc(112, 84, 38, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Sparkle star
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.moveTo(138, 42);
-        ctx.lineTo(143, 56);
-        ctx.lineTo(157, 61);
-        ctx.lineTo(143, 66);
-        ctx.lineTo(138, 80);
-        ctx.lineTo(133, 66);
-        ctx.lineTo(119, 61);
-        ctx.lineTo(133, 56);
-        ctx.closePath();
-        ctx.fill();
-
-        // Accent stars
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        ctx.beginPath(); ctx.arc(52, 54, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(148, 118, 3, 0, Math.PI * 2); ctx.fill();
-
-        const pngDataUrl = c.toDataURL('image/png');
-        const appleLink = document.getElementById('appleTouchIcon');
-        if (appleLink) appleLink.setAttribute('href', pngDataUrl);
-
-        const manifest = {
-          name: 'そらとふく — 天気・服装・天体観測',
-          short_name: 'そらとふく',
-          description: '毎日の服装アドバイスと3モデル統合の天体観測スコア',
-          start_url: './',
-          display: 'standalone',
-          background_color: '#080d1a',
-          theme_color: '#080d1a',
-          icons: [
-            { src: pngDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const manifestLink = document.getElementById('pwaManifest');
-        if (manifestLink) manifestLink.setAttribute('href', URL.createObjectURL(blob));
+        const c = document.createElement('canvas'); c.width = 192; c.height = 192;
+        const ctx = c.getContext('2d'), grad = ctx.createLinearGradient(0, 0, 192, 192);
+        grad.addColorStop(0, '#0b1120'); grad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 192, 192);
+        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(92, 98, 44, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#142454'; ctx.beginPath(); ctx.arc(112, 84, 38, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath();
+        ctx.moveTo(138, 42); ctx.lineTo(143, 56); ctx.lineTo(157, 61); ctx.lineTo(143, 66);
+        ctx.lineTo(138, 80); ctx.lineTo(133, 66); ctx.lineTo(119, 61); ctx.lineTo(133, 56); ctx.closePath(); ctx.fill();
+        const png = c.toDataURL('image/png');
+        document.getElementById('appleTouchIcon').setAttribute('href', png);
+        const manifest = { name: 'そらとふく — 天気・服装・天体観測', short_name: 'そらとふく', start_url: './', display: 'standalone', background_color: '#080d1a', theme_color: '#080d1a', icons: [{ src: png, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }] };
+        document.getElementById('pwaManifest').setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })));
       } catch (_) {}
     }
 
     setupPwaHomeScreen();
+    switchTab('home');
     renderAll();
     refreshAllLocations(false);
   </script>
