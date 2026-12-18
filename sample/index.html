@@ -204,7 +204,11 @@
             <h2 class="text-lg font-bold text-white">天体観測おすすめ度</h2>
             <p id="astroDateSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex rounded-xl bg-slate-900/90 p-0.5 border border-slate-700/70" role="group" aria-label="観測モード">
+              <button type="button" data-obs-mode="local" class="obs-mode-btn px-2 py-1 rounded-lg text-[11px] font-medium transition">近場 (21–24時)</button>
+              <button type="button" data-obs-mode="expedition" class="obs-mode-btn px-2 py-1 rounded-lg text-[11px] font-medium transition">遠征 (一晩中)</button>
+            </div>
             <span id="modelConfidencePill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700"></span>
             <span id="astroVerdictPill" class="px-3 py-1 rounded-full text-xs font-bold border"></span>
           </div>
@@ -247,7 +251,7 @@
             <span class="font-semibold text-slate-200">100点評価の内訳</span>
             <span id="effectiveCloudLabel" class="text-[11px] text-slate-400"></span>
           </div>
-          <div id="scoreBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+          <div id="scoreBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         </div>
 
         <div class="rounded-2xl bg-slate-900/60 border border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
@@ -292,7 +296,7 @@
         <div id="multiModelBars" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-200">雲の高さ別内訳（夜間平均）</span>
+            <span class="text-xs font-semibold text-slate-200">雲の高さ別内訳（対象時間帯平均）</span>
             <span class="text-[10px] text-slate-400">低・中層雲ほど星を遮断</span>
           </div>
           <div id="cloudLayerBars" class="space-y-2"></div>
@@ -341,14 +345,14 @@
 
   <script>
     const PRESET_LOCATIONS = [
-      { id: 'saitama', name: 'さいたま市桜区', sub: '現在地・大学周辺', lat: 35.8559, lon: 139.6098, bortleLabel: '都市部 (月・惑星向け)' },
-      { id: 'higashikurume', name: '東久留米市', sub: '自宅エリア', lat: 35.7580, lon: 139.5297, bortleLabel: '郊外都市 (明るい星・月向け)' },
-      { id: 'okutama', name: '奥多摩湖', sub: '大麦代駐車場・標高530m', lat: 35.7896, lon: 139.0431, bortleLabel: '暗い夜空 (星景・天の川向け)' }
+      { id: 'saitama', name: 'さいたま市桜区', sub: '現在地・大学周辺', lat: 35.8559, lon: 139.6098, obsMode: 'local', bortleLabel: '都市部 (近場・21–24時重視)' },
+      { id: 'higashikurume', name: '東久留米市', sub: '自宅エリア', lat: 35.7580, lon: 139.5297, obsMode: 'local', bortleLabel: '郊外都市 (近場・21–24時重視)' },
+      { id: 'okutama', name: '奥多摩湖', sub: '大麦代駐車場・標高530m', lat: 35.7896, lon: 139.0431, obsMode: 'expedition', bortleLabel: '暗い夜空 (遠征・一晩中重視)' }
     ];
     const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
     const state = {
-      locations: [...PRESET_LOCATIONS],
+      locations: PRESET_LOCATIONS.map(l => ({ ...l })),
       activeLocationId: 'saitama',
       selectedDayIndex: 0,
       activeTab: 'home',
@@ -364,12 +368,17 @@
       const savedLoc = localStorage.getItem('sorafuku_loc');
       const savedSens = localStorage.getItem('sorafuku_sens');
       const savedCustom = localStorage.getItem('sorafuku_custom_locs');
+      const savedModes = localStorage.getItem('sorafuku_obs_modes');
       if (savedCustom) {
         JSON.parse(savedCustom).forEach(c => {
           if (c && c.id && c.name && typeof c.lat === 'number' && !state.locations.some(l => l.id === c.id)) {
-            state.locations.push(c);
+            state.locations.push({ obsMode: 'expedition', ...c });
           }
         });
+      }
+      if (savedModes) {
+        const map = JSON.parse(savedModes);
+        state.locations.forEach(l => { if (map[l.id] === 'local' || map[l.id] === 'expedition') l.obsMode = map[l.id]; });
       }
       if (savedLoc && state.locations.some(l => l.id === savedLoc)) state.activeLocationId = savedLoc;
       if (['cold', 'normal', 'warm'].includes(savedSens)) state.sensitivity = savedSens;
@@ -381,6 +390,9 @@
         localStorage.setItem('sorafuku_sens', state.sensitivity);
         const customs = state.locations.filter(l => !PRESET_LOCATIONS.some(p => p.id === l.id));
         localStorage.setItem('sorafuku_custom_locs', JSON.stringify(customs));
+        const modes = {};
+        state.locations.forEach(l => { modes[l.id] = l.obsMode || 'expedition'; });
+        localStorage.setItem('sorafuku_obs_modes', JSON.stringify(modes));
       } catch (_) {}
     }
 
@@ -457,7 +469,7 @@
       };
       const low = avgLayer('cloud_cover_low'), mid = avgLayer('cloud_cover_mid'), high = avgLayer('cloud_cover_high');
       const effective = (low !== null && mid !== null && high !== null)
-        ? Math.round(ensemble * 0.45 + Math.min(100, low * 1.0 + mid * 0.85 + high * 0.35) * 0.55)
+        ? Math.round(ensemble * 0.35 + Math.min(100, low * 1.0 + mid * 0.80 + high * 0.22) * 0.65)
         : ensemble;
       return {
         jma: Math.round(jma), ecmwf: Math.round(ecmwf), gfs: Math.round(gfs), ensemble, effective,
@@ -465,8 +477,11 @@
       };
     }
 
-    function getNightHours(data, dayIndex) {
-      const h = data.hourly, start = dayIndex * 24 + 19, end = Math.min(h.time.length - 1, dayIndex * 24 + 27), list = [];
+    function getNightHours(data, dayIndex, obsMode = 'expedition') {
+      const h = data.hourly;
+      const start = dayIndex * 24 + (obsMode === 'local' ? 21 : 19);
+      const end = Math.min(h.time.length - 1, dayIndex * 24 + (obsMode === 'local' ? 23 : 27));
+      const list = [];
       for (let i = start; i <= end; i++) {
         if (i < 0 || i >= h.time.length) continue;
         list.push({
@@ -478,11 +493,18 @@
       return list;
     }
 
-    function evaluateStargazing(data, dayIndex) {
-      const night = getNightHours(data, dayIndex), moon = getMoonPhase(data.daily.time[dayIndex]);
+    function evaluateStargazing(data, dayIndex, obsMode = 'expedition') {
+      const night = getNightHours(data, dayIndex, obsMode), moon = getMoonPhase(data.daily.time[dayIndex]);
       const avg = k => Math.round(night.reduce((s, x) => s + x[k], 0) / (night.length || 1));
       const avgCloud = avg('ensemble'), avgEffective = avg('effective'), avgJma = avg('jma'), avgEcmwf = avg('ecmwf'), avgGfs = avg('gfs');
       const avgLow = avg('low'), avgMid = avg('mid'), avgHigh = avg('high');
+
+      let evalEffective = avgEffective;
+      if (obsMode === 'local' && night.length >= 2) {
+        const sortedEff = [...night.map(x => x.effective)].sort((a, b) => a - b);
+        evalEffective = Math.round(((sortedEff[0] + sortedEff[1]) / 2) * 0.70 + avgEffective * 0.30);
+      }
+
       const spread = Math.max(avgJma, avgEcmwf, avgGfs) - Math.min(avgJma, avgEcmwf, avgGfs);
       const confidenceLabel = spread > 35 ? '一致度: 低' : spread > 15 ? '一致度: 中' : '一致度: 高';
       const maxRainProb = Math.round(Math.max(...night.map(x => x.rainProb)));
@@ -490,13 +512,37 @@
       const avgWindMs = night.reduce((s, x) => s + x.windKmh, 0) / (night.length || 1) / 3.6;
       const minDewSpread = Math.min(...night.map(x => x.temp - x.dewPoint));
 
-      const cloudPts = Math.round(Math.max(0, 55 * (1 - avgEffective / 100)));
-      const rainPts = Math.round(Math.max(0, 15 * (1 - maxRainProb / 100)));
-      const transPts = Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 45) / 55)));
-      const moonPts = Math.round(Math.max(0, 10 * (1 - moon.illumination / 100)));
-      const agreePts = Math.round(Math.max(0, 10 * (1 - Math.min(spread, 50) / 50)));
-      let total = Math.min(100, cloudPts + rainPts + transPts + moonPts + agreePts);
-      if (maxRainProb >= 60 || avgEffective >= 85) total = Math.min(total, 20);
+      let total, breakdownItems;
+      if (obsMode === 'local') {
+        const cloudPts = Math.round(Math.max(0, 70 * (1 - evalEffective / 100)));
+        const rainPts = Math.round(Math.max(0, 15 * (1 - maxRainProb / 100)));
+        const rawTrans = Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 70) / 40)));
+        const transPts = maxRainProb === 0 ? Math.max(4, rawTrans) : rawTrans;
+        const agreePts = Math.round(Math.max(0, 5 * (1 - Math.min(spread, 60) / 60)));
+        total = Math.min(100, cloudPts + rainPts + transPts + agreePts);
+        if (maxRainProb >= 60 || evalEffective >= 85) total = Math.min(total, 20);
+        breakdownItems = [
+          { label: '実効雲量', pts: cloudPts, max: 70 },
+          { label: '降水耐性', pts: rainPts, max: 15 },
+          { label: '透明度', pts: transPts, max: 10 },
+          { label: '一致度', pts: agreePts, max: 5 }
+        ];
+      } else {
+        const cloudPts = Math.round(Math.max(0, 55 * (1 - avgEffective / 100)));
+        const rainPts = Math.round(Math.max(0, 15 * (1 - maxRainProb / 100)));
+        const transPts = Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 55) / 50)));
+        const moonPts = Math.round(Math.max(0, 10 * (1 - moon.illumination / 100)));
+        const agreePts = Math.round(Math.max(0, 10 * (1 - Math.min(spread, 50) / 50)));
+        total = Math.min(100, cloudPts + rainPts + transPts + moonPts + agreePts);
+        if (maxRainProb >= 60 || avgEffective >= 85) total = Math.min(total, 20);
+        breakdownItems = [
+          { label: '終夜雲量', pts: cloudPts, max: 55 },
+          { label: '降水耐性', pts: rainPts, max: 15 },
+          { label: '透明度', pts: transPts, max: 10 },
+          { label: '暗夜(月)', pts: moonPts, max: 10 },
+          { label: '一致度', pts: agreePts, max: 10 }
+        ];
+      }
 
       let verdictShort = '× 厳しい', verdictTitle = '観測は厳しい予報', badgeClass = 'bg-rose-500/15 text-rose-300 border-rose-500/35', ringColor = '#fb7185';
       let reason = maxRainProb >= 50 ? '降水予報のため屋外観測には不向きです。' : '厚い低・中層雲に覆われる見込みです。';
@@ -509,7 +555,7 @@
         if (pt.effective <= 35 && pt.rainProb < 30) { if (curStart === -1) curStart = idx; curLen++; if (curLen > bestLen) { bestLen = curLen; bestStart = curStart; } }
         else { curStart = -1; curLen = 0; }
       });
-      let bestWindow = '終夜 雲量多め';
+      let bestWindow = '対象時間帯 雲量多め';
       if (bestLen >= 2) {
         const eHour = (parseInt(night[Math.min(night.length - 1, bestStart + bestLen - 1)].hourLabel.slice(0, 2), 10) + 1) % 24;
         bestWindow = `狙い目 ${night[bestStart].hourLabel}〜${String(eHour).padStart(2, '0')}:00`;
@@ -519,16 +565,17 @@
       }
       const dewRisk = minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
       return {
-        score: total, verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective, avgJma, avgEcmwf, avgGfs,
+        score: total, obsMode, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
+        verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective: evalEffective, avgJma, avgEcmwf, avgGfs,
         avgLow, avgMid, avgHigh, spread, confidenceLabel, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread,
-        bestWindow, reason, breakdown: { cloud: cloudPts, rain: rainPts, transparency: transPts, moon: moonPts, agreement: agreePts }, moon
+        bestWindow, reason, breakdownItems, moon
       };
     }
 
-    function evaluateClothing(data, dayIndex, sensitivity) {
+    function evaluateClothing(data, dayIndex, sensitivity, obsMode = 'expedition') {
       const d = data.daily, tMax = d.temperature_2m_max[dayIndex], tMin = d.temperature_2m_min[dayIndex];
       const rainProb = d.precipitation_probability_max[dayIndex], windMax = d.wind_speed_10m_max[dayIndex], code = d.weather_code[dayIndex];
-      const astro = evaluateStargazing(data, dayIndex);
+      const astro = evaluateStargazing(data, dayIndex, obsMode);
       const offset = sensitivity === 'cold' ? -2 : sensitivity === 'warm' ? 2 : 0;
       const effDay = (tMax * 0.7 + tMin * 0.3) + offset, effNight = astro.minTemp + offset;
 
@@ -606,8 +653,8 @@
     }
 
     function renderHomeTab(loc, data) {
-      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i);
-      const wmo = wmoInfo(d.weather_code[i]), astro = evaluateStargazing(data, i), cloth = evaluateClothing(data, i, state.sensitivity);
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), obsMode = loc.obsMode || 'expedition';
+      const wmo = wmoInfo(d.weather_code[i]), astro = evaluateStargazing(data, i, obsMode), cloth = evaluateClothing(data, i, state.sensitivity, obsMode);
       document.getElementById('homeWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-7 h-7 ${wmo.color}"></i>`;
       document.getElementById('homeDateLabel').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('homeWeatherLabel').textContent = wmo.label;
@@ -625,7 +672,7 @@
       const listEl = document.getElementById('weekList');
       listEl.innerHTML = d.time.map((iso, idx) => {
         const dayDt = formatDateLabel(iso, idx), dayWmo = wmoInfo(d.weather_code[idx]);
-        const dayAstro = evaluateStargazing(data, idx), dayCloth = evaluateClothing(data, idx, state.sensitivity);
+        const dayAstro = evaluateStargazing(data, idx, obsMode), dayCloth = evaluateClothing(data, idx, state.sensitivity, obsMode);
         const sel = idx === state.selectedDayIndex;
         return `<button type="button" data-list-day="${idx}" class="week-row w-full py-3 px-2.5 rounded-xl flex items-center justify-between gap-2 transition text-left ${sel ? 'bg-sky-500/15 ring-1 ring-sky-500/40' : 'hover:bg-slate-800/50'}">
           <div class="flex items-center gap-2 min-w-[90px]"><span class="text-xs font-bold ${sel ? 'text-white' : 'text-slate-200'}">${dayDt.short}(${dayDt.weekday})</span>${dayDt.isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">今日</span>' : ''}</div>
@@ -638,7 +685,7 @@
     }
 
     function renderClothingTab(loc, data) {
-      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), wmo = wmoInfo(d.weather_code[i]), cloth = evaluateClothing(data, i, state.sensitivity);
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), wmo = wmoInfo(d.weather_code[i]), cloth = evaluateClothing(data, i, state.sensitivity, loc.obsMode || 'expedition');
       document.querySelectorAll('.sens-btn').forEach(b => { b.className = `sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition ${b.dataset.sens === state.sensitivity ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'}`; });
       document.getElementById('clothingDateSubtitle').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('detailWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-6 h-6 ${wmo.color}"></i>`;
@@ -656,8 +703,9 @@
     }
 
     function renderAstroTab(loc, data) {
-      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), astro = evaluateStargazing(data, i);
-      document.getElementById('astroDateSubtitle').textContent = `${dt.short}(${dt.weekday}) 19:00 〜 翌03:00 ・ ${loc.name}`;
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), obsMode = loc.obsMode || 'expedition', astro = evaluateStargazing(data, i, obsMode);
+      document.getElementById('astroDateSubtitle').textContent = `${dt.short}(${dt.weekday}) ${astro.windowLabel} ・ ${loc.name}`;
+      document.querySelectorAll('.obs-mode-btn').forEach(b => { b.className = `obs-mode-btn px-2 py-1 rounded-lg text-[11px] font-medium transition ${b.dataset.obsMode === obsMode ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'}`; });
       document.getElementById('modelConfidencePill').textContent = astro.confidenceLabel;
       const pill = document.getElementById('astroVerdictPill');
       pill.textContent = `${astro.verdictShort} (${astro.score}点)`; pill.className = `px-3 py-1 rounded-full text-xs font-bold border ${astro.badgeClass}`;
@@ -678,12 +726,11 @@
         { l: '夜間風速', v: `${astro.avgWindMs.toFixed(1)} m/s`, s: astro.avgWindMs <= 4 ? '安定' : 'ブレ注意', ic: 'wind' }
       ].map(m => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3 space-y-1"><div class="text-[11px] text-slate-400 flex items-center gap-1"><i data-lucide="${m.ic}" class="w-3 h-3 text-sky-400"></i><span>${m.l}</span></div><div class="text-sm font-bold text-white">${m.v}</div><div class="text-[10px] text-slate-400">${m.s}</div></div>`).join('');
       document.getElementById('effectiveCloudLabel').textContent = `実効雲量 ${astro.avgEffective}%`;
-      document.getElementById('scoreBreakdownGrid').innerHTML = [
-        { l: '実効雲量', p: astro.breakdown.cloud, m: 55 }, { l: '降水耐性', p: astro.breakdown.rain, m: 15 },
-        { l: '透明度', p: astro.breakdown.transparency, m: 10 }, { l: '暗夜(月)', p: astro.breakdown.moon, m: 10 }, { l: '一致度', p: astro.breakdown.agreement, m: 10 }
-      ].map(b => {
-        const pct = Math.round((b.p / b.m) * 100);
-        return `<div class="rounded-xl bg-slate-950/70 border border-slate-800 px-2.5 py-2 space-y-1"><div class="flex justify-between text-[10px]"><span class="text-slate-400">${b.l}</span><span class="font-bold text-slate-200">${b.p}/${b.m}</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${pct >= 70 ? 'bg-emerald-400' : pct >= 40 ? 'bg-sky-400' : 'bg-amber-400'}" style="width:${pct}%"></div></div></div>`;
+      const bdGrid = document.getElementById('scoreBreakdownGrid');
+      bdGrid.className = `grid grid-cols-2 ${astro.breakdownItems.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-2`;
+      bdGrid.innerHTML = astro.breakdownItems.map(b => {
+        const pct = Math.round((b.pts / b.max) * 100);
+        return `<div class="rounded-xl bg-slate-950/70 border border-slate-800 px-2.5 py-2 space-y-1"><div class="flex justify-between text-[10px]"><span class="text-slate-400">${b.label}</span><span class="font-bold text-slate-200">${b.pts}/${b.max}</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${pct >= 70 ? 'bg-emerald-400' : pct >= 40 ? 'bg-sky-400' : 'bg-amber-400'}" style="width:${pct}%"></div></div></div>`;
       }).join('');
       document.getElementById('sunriseTime').textContent = d.sunrise[i] ? d.sunrise[i].slice(11, 16) : '--:--';
       document.getElementById('sunsetTime').textContent = d.sunset[i] ? d.sunset[i].slice(11, 16) : '--:--';
@@ -694,14 +741,14 @@
       grid.innerHTML = state.locations.map(sLoc => {
         const sData = state.weatherCache[sLoc.id];
         if (!sData) return `<div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-3 text-xs text-slate-400">${sLoc.name} 読込中...</div>`;
-        const sAstro = evaluateStargazing(sData, state.selectedDayIndex);
+        const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition');
         return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${sAstro.minTemp.toFixed(1)}°</div></button>`;
       }).join('');
       grid.querySelectorAll('.compare-card').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.compareLoc)));
     }
 
     function renderCloudsTab(loc, data) {
-      const astro = evaluateStargazing(data, state.selectedDayIndex);
+      const astro = evaluateStargazing(data, state.selectedDayIndex, loc.obsMode || 'expedition');
       document.getElementById('multiModelBars').innerHTML = [
         { n: 'JMA (気象庁)', t: 'GPV・SCW相当 (50%)', v: astro.avgJma, a: 'bg-sky-400' },
         { n: 'ECMWF IFS', t: 'Windy標準 (30%)', v: astro.avgEcmwf, a: 'bg-indigo-400' },
@@ -793,6 +840,13 @@
     document.querySelectorAll('.tab-btn, .tab-btn-mobile').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     document.getElementById('goClothingBtn').addEventListener('click', () => switchTab('clothing'));
     document.getElementById('goAstroBtn').addEventListener('click', () => switchTab('astro'));
+    document.querySelectorAll('.obs-mode-btn').forEach(b => b.addEventListener('click', () => {
+      const loc = state.locations.find(l => l.id === state.activeLocationId);
+      if (loc) {
+        loc.obsMode = b.dataset.obsMode; savePrefs(); renderAll();
+        showToast(loc.obsMode === 'local' ? `${loc.name}を近場モード (21–24時) に設定しました` : `${loc.name}を遠征モード (一晩中) に設定しました`);
+      }
+    }));
     document.querySelectorAll('.sens-btn').forEach(b => b.addEventListener('click', () => { state.sensitivity = b.dataset.sens; savePrefs(); renderAll(); }));
     document.querySelectorAll('.chart-mode-btn').forEach(b => b.addEventListener('click', () => {
       state.chartMode = b.dataset.chartMode;
@@ -819,7 +873,7 @@
         citySearchResults.querySelectorAll('.city-pick-btn').forEach(btn => btn.addEventListener('click', async () => {
           const item = items[Number(btn.dataset.resIdx)];
           const newId = 'custom_' + Math.round(item.latitude * 1000) + '_' + Math.round(item.longitude * 1000);
-          if (!state.locations.some(l => l.id === newId)) state.locations.push({ id: newId, name: item.name, sub: [item.admin1, item.country].filter(Boolean).join(' '), lat: item.latitude, lon: item.longitude, bortleLabel: 'カスタム登録地点' });
+          if (!state.locations.some(l => l.id === newId)) state.locations.push({ id: newId, name: item.name, sub: [item.admin1, item.country].filter(Boolean).join(' '), lat: item.latitude, lon: item.longitude, obsMode: 'expedition', bortleLabel: 'カスタム登録地点 (遠征・一晩中)' });
           closeModal(); showToast(`${item.name} を取得中...`); await selectLocation(newId); showToast(`${item.name} を追加しました`);
         }));
       } catch (_) { citySearchResults.innerHTML = '<p class="text-xs text-rose-300">地点検索に接続できませんでした。</p>'; }
