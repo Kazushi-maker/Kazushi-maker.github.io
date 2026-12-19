@@ -66,6 +66,7 @@
       </div>
 
       <div id="locationPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <p id="dataStatusText" class="text-[11px] text-slate-400" aria-live="polite">最新データを取得しています…</p>
 
       <!-- Desktop Tab Bar -->
       <nav aria-label="ページ切替" class="hidden md:grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800">
@@ -359,8 +360,11 @@
       sensitivity: 'normal',
       chartMode: 'night',
       weatherCache: {},
-      dataSource: 'loading',
-      lastUpdated: '取得中...',
+      isRefreshing: false,
+      hasData: false,
+      modelsOk: null,
+      fetchFailed: false,
+      lastUpdatedAt: null,
       chartInstance: null
     };
 
@@ -629,15 +633,58 @@
       renderClothingTab(loc, data);
       renderAstroTab(loc, data);
       renderCloudsTab(loc, data);
-      document.getElementById('lastUpdatedText').textContent = `最終更新: ${state.lastUpdated}`;
+      document.getElementById('lastUpdatedText').textContent = `最終更新: ${state.lastUpdatedAt ? formatUpdatedAt(state.lastUpdatedAt) : '—'}`;
       if (state.activeTab === 'clouds') renderHourlyChart(data);
       if (window.lucide) lucide.createIcons();
     }
 
-    function renderHeader(activeLoc) {
+    function formatUpdatedAt(d) {
+      return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function updateDataStatus() {
       const badge = document.getElementById('dataSourceBadge');
-      badge.textContent = state.dataSource === 'live' ? '3モデル最新' : '取得中...';
-      badge.className = `text-[10px] font-medium px-2 py-0.5 rounded-full border ${state.dataSource === 'live' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-800/90 text-slate-300 border-slate-700/80'}`;
+      const status = document.getElementById('dataStatusText');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const updated = state.lastUpdatedAt ? formatUpdatedAt(state.lastUpdatedAt) : null;
+      let badgeText, badgeCls, statusText;
+      if (state.isRefreshing) {
+        badgeText = state.hasData ? '更新中…' : '取得中...';
+        badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        statusText = state.hasData && updated
+          ? `最新データを取得中です（${updated} 時点の前回値を表示中）`
+          : '最新データを取得しています…';
+      } else if (state.fetchFailed) {
+        badgeText = state.hasData ? '更新失敗・前回値' : '取得失敗';
+        badgeCls = 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+        statusText = state.hasData && updated
+          ? `更新に失敗しました（${updated} 時点の前回値を表示中）。右上の再取得ボタンで再試行できます`
+          : 'データを取得できませんでした。通信環境をご確認のうえ、右上の再取得ボタンで再試行してください';
+      } else if (state.hasData && state.modelsOk === false) {
+        badgeText = '一部モデル未取得';
+        badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        statusText = `最終更新: ${updated} ・ 雲量モデル（JMA / ECMWF / GFS）の一部を取得できなかったため、取得できた範囲で表示しています`;
+      } else if (state.hasData) {
+        badgeText = '3モデル最新';
+        badgeCls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        statusText = `最終更新: ${updated} ・ 3モデル取得済み`;
+      } else {
+        badgeText = '取得中...';
+        badgeCls = 'bg-slate-800/90 text-slate-300 border-slate-700/80';
+        statusText = '最新データを取得しています…';
+      }
+      badge.textContent = badgeText;
+      badge.className = `text-[10px] font-medium px-2 py-0.5 rounded-full border whitespace-nowrap ${badgeCls}`;
+      if (status) status.textContent = statusText;
+      if (refreshBtn) {
+        refreshBtn.disabled = state.isRefreshing;
+        refreshBtn.classList.toggle('opacity-50', state.isRefreshing);
+        refreshBtn.classList.toggle('pointer-events-none', state.isRefreshing);
+      }
+    }
+
+    function renderHeader(activeLoc) {
+      updateDataStatus();
       const pillsEl = document.getElementById('locationPills');
       pillsEl.innerHTML = state.locations.map(loc => `<button type="button" data-loc-id="${loc.id}" class="loc-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${loc.id === activeLoc.id ? 'bg-sky-500/20 text-sky-200 border-sky-400/60' : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:bg-slate-800'}">${loc.name}</button>`).join('');
       pillsEl.querySelectorAll('.loc-pill').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.locId)));
@@ -803,27 +850,42 @@
     async function fetchLocationWeather(loc) {
       const baseUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&hourly=temperature_2m,cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m,dew_point_2m&timezone=Asia%2FTokyo&forecast_days=7`;
       const mmUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&models=jma_seamless,ecmwf_ifs025,gfs_seamless&timezone=Asia%2FTokyo&forecast_days=7`;
-      const [r1, r2] = await Promise.all([fetch(baseUrl), fetch(mmUrl)]);
+      const [r1, r2] = await Promise.all([fetch(baseUrl), fetch(mmUrl).catch(() => null)]);
       if (!r1.ok) throw new Error('HTTP ' + r1.status);
       const baseData = await r1.json();
-      if (r2.ok) {
-        const mmData = await r2.json();
-        if (mmData && mmData.hourly) Object.keys(mmData.hourly).forEach(k => { if (k !== 'time') baseData.hourly[k] = mmData.hourly[k]; });
+      let modelsOk = false;
+      if (r2 && r2.ok) {
+        const mmData = await r2.json().catch(() => null);
+        if (mmData && mmData.hourly) {
+          Object.keys(mmData.hourly).forEach(k => { if (k !== 'time') baseData.hourly[k] = mmData.hourly[k]; });
+          modelsOk = ['jma_seamless', 'ecmwf_ifs025', 'gfs_seamless'].every(m => {
+            const arr = mmData.hourly[`cloud_cover_${m}`];
+            return Array.isArray(arr) && arr.some(v => typeof v === 'number');
+          });
+        }
       }
-      return baseData;
+      return { data: baseData, modelsOk };
     }
 
     async function refreshAllLocations(notify) {
+      if (state.isRefreshing) return;
+      state.isRefreshing = true;
+      state.fetchFailed = false;
+      updateDataStatus();
       try {
         const results = await Promise.all(state.locations.map(async loc => [loc.id, await fetchLocationWeather(loc)]));
-        results.forEach(([id, data]) => { state.weatherCache[id] = data; });
-        state.dataSource = 'live';
-        const now = new Date();
-        state.lastUpdated = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        results.forEach(([id, result]) => { state.weatherCache[id] = result.data; });
+        state.modelsOk = results.every(([, result]) => result.modelsOk);
+        state.hasData = true;
+        state.lastUpdatedAt = new Date();
+        state.isRefreshing = false;
         renderAll();
-        if (notify) showToast('3モデルの最新データに更新しました');
+        if (notify) showToast(state.modelsOk ? '3モデルの最新データに更新しました' : '更新しました（一部モデルは取得できませんでした）');
       } catch (_) {
-        showToast('天気データの取得に失敗しました。通信環境をご確認ください');
+        state.isRefreshing = false;
+        state.fetchFailed = true;
+        updateDataStatus();
+        showToast(state.hasData ? '更新に失敗しました。前回値を表示しています' : '天気データの取得に失敗しました。通信環境をご確認ください');
       }
     }
 
@@ -831,8 +893,20 @@
       state.activeLocationId = locId; savePrefs();
       const loc = state.locations.find(l => l.id === locId);
       if (loc && !state.weatherCache[locId]) {
-        try { state.weatherCache[locId] = await fetchLocationWeather(loc); state.dataSource = 'live'; }
-        catch (_) { showToast('この地点のデータを取得できませんでした'); }
+        state.isRefreshing = true;
+        state.fetchFailed = false;
+        updateDataStatus();
+        try {
+          const result = await fetchLocationWeather(loc);
+          state.weatherCache[locId] = result.data;
+          state.modelsOk = result.modelsOk;
+          state.hasData = true;
+          state.lastUpdatedAt = new Date();
+        } catch (_) {
+          state.fetchFailed = true;
+          showToast('この地点のデータを取得できませんでした');
+        }
+        state.isRefreshing = false;
       }
       renderAll();
     }
