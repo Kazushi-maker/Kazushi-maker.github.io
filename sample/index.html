@@ -363,6 +363,8 @@
       isRefreshing: false,
       hasData: false,
       modelsOk: null,
+      modelsOkByLocation: {},
+      failedLocationIds: [],
       fetchFailed: false,
       lastUpdatedAt: null,
       chartInstance: null
@@ -627,7 +629,15 @@
       const loc = state.locations.find(l => l.id === state.activeLocationId) || state.locations[0];
       renderHeader(loc);
       const data = state.weatherCache[loc.id];
-      if (!data) { if (window.lucide) lucide.createIcons(); return; }
+      if (!data) {
+        if (!state.isRefreshing && state.failedLocationIds.includes(loc.id)) {
+          document.getElementById('homeDateLabel').textContent = `${loc.name} のデータを取得できませんでした`;
+          document.getElementById('homeWeatherLabel').textContent = '取得失敗';
+          document.getElementById('homeRainWind').textContent = '他の地点を選ぶか、右上の再取得ボタンで再試行してください';
+        }
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
       renderSubDayPicker(data);
       renderHomeTab(loc, data);
       renderClothingTab(loc, data);
@@ -660,6 +670,15 @@
         statusText = state.hasData && updated
           ? `更新に失敗しました（${updated} 時点の前回値を表示中）。右上の再取得ボタンで再試行できます`
           : 'データを取得できませんでした。通信環境をご確認のうえ、右上の再取得ボタンで再試行してください';
+      } else if (state.hasData && state.failedLocationIds.length) {
+        const failedNames = state.locations.filter(l => state.failedLocationIds.includes(l.id)).map(l => l.name).join('・');
+        const activeFailed = state.failedLocationIds.includes(state.activeLocationId);
+        const activeNote = activeFailed
+          ? (state.weatherCache[state.activeLocationId] ? '表示中のこの地点は前回値です。' : 'この地点は表示できません。他の地点を選ぶか、')
+          : '';
+        badgeText = '一部地点未取得';
+        badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        statusText = `最終更新: ${updated} ・ ${failedNames} を取得できませんでした。${activeNote}右上の再取得ボタンで再試行できます${state.modelsOk === false ? '（雲量モデルの一部も未取得です）' : ''}`;
       } else if (state.hasData && state.modelsOk === false) {
         badgeText = '一部モデル未取得';
         badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
@@ -787,7 +806,9 @@
       const grid = document.getElementById('spotCompareGrid');
       grid.innerHTML = state.locations.map(sLoc => {
         const sData = state.weatherCache[sLoc.id];
-        if (!sData) return `<div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-3 text-xs text-slate-400">${sLoc.name} 読込中...</div>`;
+        if (!sData) return state.failedLocationIds.includes(sLoc.id)
+          ? `<div class="rounded-2xl bg-rose-950/30 border border-rose-500/30 p-3 text-xs text-rose-300">${sLoc.name} 取得失敗</div>`
+          : `<div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-3 text-xs text-slate-400">${sLoc.name} 読込中...</div>`;
         const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition');
         return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${sAstro.minTemp.toFixed(1)}°</div></button>`;
       }).join('');
@@ -853,6 +874,9 @@
       const [r1, r2] = await Promise.all([fetch(baseUrl), fetch(mmUrl).catch(() => null)]);
       if (!r1.ok) throw new Error('HTTP ' + r1.status);
       const baseData = await r1.json();
+      if (!baseData || !baseData.daily || !Array.isArray(baseData.daily.time) || !baseData.hourly || !Array.isArray(baseData.hourly.time)) {
+        throw new Error('Unexpected response shape');
+      }
       let modelsOk = false;
       if (r2 && r2.ok) {
         const mmData = await r2.json().catch(() => null);
@@ -867,24 +891,55 @@
       return { data: baseData, modelsOk };
     }
 
+    function recomputeModelsOk() {
+      const fetched = state.locations.filter(l => state.weatherCache[l.id]);
+      state.modelsOk = fetched.length ? fetched.every(l => state.modelsOkByLocation[l.id] !== false) : null;
+    }
+
+    async function fetchLocationWeatherWithRetry(loc) {
+      try {
+        return await fetchLocationWeather(loc);
+      } catch (_) {
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        return fetchLocationWeather(loc);
+      }
+    }
+
     async function refreshAllLocations(notify) {
       if (state.isRefreshing) return;
       state.isRefreshing = true;
       state.fetchFailed = false;
       updateDataStatus();
-      try {
-        const results = await Promise.all(state.locations.map(async loc => [loc.id, await fetchLocationWeather(loc)]));
-        results.forEach(([id, result]) => { state.weatherCache[id] = result.data; });
-        state.modelsOk = results.every(([, result]) => result.modelsOk);
+      const settled = await Promise.allSettled(state.locations.map(loc => fetchLocationWeatherWithRetry(loc)));
+      const failedIds = [];
+      let okCount = 0;
+      settled.forEach((result, idx) => {
+        const loc = state.locations[idx];
+        if (result.status === 'fulfilled') {
+          state.weatherCache[loc.id] = result.value.data;
+          state.modelsOkByLocation[loc.id] = result.value.modelsOk;
+          okCount++;
+        } else {
+          failedIds.push(loc.id);
+        }
+      });
+      state.failedLocationIds = failedIds;
+      state.isRefreshing = false;
+      if (okCount > 0) {
+        recomputeModelsOk();
         state.hasData = true;
         state.lastUpdatedAt = new Date();
-        state.isRefreshing = false;
+        state.fetchFailed = false;
         renderAll();
-        if (notify) showToast(state.modelsOk ? '3モデルの最新データに更新しました' : '更新しました（一部モデルは取得できませんでした）');
-      } catch (_) {
-        state.isRefreshing = false;
+        if (failedIds.length) {
+          const failedNames = state.locations.filter(l => failedIds.includes(l.id)).map(l => l.name).join('・');
+          showToast(`${failedNames} を取得できませんでした。取得できた地点を表示しています`);
+        } else if (notify) {
+          showToast(state.modelsOk ? '3モデルの最新データに更新しました' : '更新しました（一部モデルは取得できませんでした）');
+        }
+      } else {
         state.fetchFailed = true;
-        updateDataStatus();
+        renderAll();
         showToast(state.hasData ? '更新に失敗しました。前回値を表示しています' : '天気データの取得に失敗しました。通信環境をご確認ください');
       }
     }
@@ -897,13 +952,16 @@
         state.fetchFailed = false;
         updateDataStatus();
         try {
-          const result = await fetchLocationWeather(loc);
+          const result = await fetchLocationWeatherWithRetry(loc);
           state.weatherCache[locId] = result.data;
-          state.modelsOk = result.modelsOk;
+          state.modelsOkByLocation[locId] = result.modelsOk;
+          state.failedLocationIds = state.failedLocationIds.filter(id => id !== locId);
+          recomputeModelsOk();
           state.hasData = true;
           state.lastUpdatedAt = new Date();
         } catch (_) {
-          state.fetchFailed = true;
+          if (!state.failedLocationIds.includes(locId)) state.failedLocationIds.push(locId);
+          state.fetchFailed = !state.hasData;
           showToast('この地点のデータを取得できませんでした');
         }
         state.isRefreshing = false;
