@@ -134,7 +134,7 @@
                   <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="5"></circle>
                   <circle id="homeScoreRing" class="score-ring" cx="30" cy="30" r="24" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"></circle>
                 </svg>
-                <div class="absolute inset-0 flex items-center justify-center"><span id="homeScoreNum" class="text-sm font-bold text-white">0</span></div>
+                <div class="absolute inset-0 flex items-center justify-center"><span id="homeScoreNum" class="text-sm font-bold text-white">—</span></div>
               </div>
             </div>
             <div class="text-[11px] text-amber-300 font-medium flex items-center gap-1">
@@ -223,7 +223,7 @@
                 <circle id="scoreRingCircle" class="score-ring" cx="40" cy="40" r="33" fill="none" stroke="#34d399" stroke-width="7" stroke-linecap="round" stroke-dasharray="207.35" stroke-dashoffset="207.35"></circle>
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center">
-                <span id="astroScoreNum" class="text-xl font-bold text-white leading-none">0</span>
+                <span id="astroScoreNum" class="text-xl font-bold text-white leading-none">—</span>
                 <span class="text-[10px] text-slate-400 mt-0.5">/ 100</span>
               </div>
             </div>
@@ -367,6 +367,8 @@
       failedLocationIds: [],
       fetchFailed: false,
       lastUpdatedAt: null,
+      fetchedAtByLocation: {},
+      staleLocationIds: [],
       chartInstance: null
     };
 
@@ -401,6 +403,109 @@
         localStorage.setItem('sorafuku_obs_modes', JSON.stringify(modes));
       } catch (_) {}
     }
+
+    // 地点ごとの前回成功データを保持し、起動時・取得失敗時に「前回値」として表示する
+    const WEATHER_CACHE_KEY = 'sorafuku_weather_cache_v1';
+    const WEATHER_CACHE_MAX_AGE_MS = 72 * 60 * 60 * 1000;
+    const WEATHER_CACHE_MAX_LOCATIONS = 8;
+
+    function todayInTokyo() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      } catch (_) {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+    }
+
+    // 前回値が今日を含む予報でなければ捨てる。昨日以前に取得した分は日付分だけ先頭を切り落として今日に合わせる
+    function normalizeCachedData(data, fetchedAt) {
+      if (!data || !data.daily || !data.hourly) return null;
+      if (!(fetchedAt instanceof Date) || Number.isNaN(fetchedAt.getTime())) return null;
+      const ageMs = Date.now() - fetchedAt.getTime();
+      if (ageMs > WEATHER_CACHE_MAX_AGE_MS || ageMs < -60 * 60 * 1000) return null;
+      const dailyTimes = data.daily.time, hourlyTimes = data.hourly.time;
+      if (!Array.isArray(dailyTimes) || !dailyTimes.length || !Array.isArray(hourlyTimes) || hourlyTimes.length < 24) return null;
+      const requiredDaily = ['weather_code', 'temperature_2m_max', 'temperature_2m_min', 'apparent_temperature_max', 'apparent_temperature_min', 'precipitation_probability_max', 'wind_speed_10m_max', 'sunrise', 'sunset'];
+      const requiredHourly = ['temperature_2m', 'cloud_cover', 'precipitation_probability', 'relative_humidity_2m', 'wind_speed_10m', 'dew_point_2m'];
+      if (!requiredDaily.every(k => Array.isArray(data.daily[k]) && data.daily[k].length >= dailyTimes.length)) return null;
+      if (!requiredHourly.every(k => Array.isArray(data.hourly[k]) && data.hourly[k].length >= 24)) return null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dailyTimes[0])) return null;
+      const dayDiff = Math.round((Date.parse(`${todayInTokyo()}T00:00:00Z`) - Date.parse(`${dailyTimes[0]}T00:00:00Z`)) / 86400000);
+      if (dayDiff < 0 || dayDiff >= dailyTimes.length) return null;
+      if (dayDiff > 0) {
+        Object.keys(data.daily).forEach(k => { if (Array.isArray(data.daily[k])) data.daily[k] = data.daily[k].slice(dayDiff); });
+        Object.keys(data.hourly).forEach(k => { if (Array.isArray(data.hourly[k])) data.hourly[k] = data.hourly[k].slice(dayDiff * 24); });
+        if (!data.daily.time.length || data.hourly.time.length < 24) return null;
+      }
+      return data;
+    }
+
+    function loadWeatherCache() {
+      let parsed = null;
+      try { parsed = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null'); } catch (_) { parsed = null; }
+      if (!parsed || typeof parsed !== 'object' || !parsed.locations) return;
+      state.locations.forEach(loc => {
+        const entry = parsed.locations[loc.id];
+        if (!entry) return;
+        const fetchedAt = new Date(entry.fetchedAt);
+        const data = normalizeCachedData(entry.data, fetchedAt);
+        if (!data) return;
+        state.weatherCache[loc.id] = data;
+        state.modelsOkByLocation[loc.id] = entry.modelsOk !== false;
+        state.fetchedAtByLocation[loc.id] = fetchedAt;
+        if (!state.staleLocationIds.includes(loc.id)) state.staleLocationIds.push(loc.id);
+      });
+      if (state.staleLocationIds.length) {
+        state.hasData = true;
+        recomputeModelsOk();
+        state.lastUpdatedAt = state.fetchedAtByLocation[state.activeLocationId]
+          || state.staleLocationIds.map(id => state.fetchedAtByLocation[id]).sort((a, b) => b - a)[0]
+          || null;
+      }
+    }
+
+    function saveWeatherCache() {
+      const entries = state.locations
+        .filter(loc => state.weatherCache[loc.id] && state.fetchedAtByLocation[loc.id])
+        .sort((a, b) => (b.id === state.activeLocationId) - (a.id === state.activeLocationId)
+          || state.fetchedAtByLocation[b.id] - state.fetchedAtByLocation[a.id])
+        .slice(0, WEATHER_CACHE_MAX_LOCATIONS);
+      const build = list => {
+        const locations = {};
+        list.forEach(loc => {
+          locations[loc.id] = {
+            fetchedAt: state.fetchedAtByLocation[loc.id].toISOString(),
+            modelsOk: state.modelsOkByLocation[loc.id] !== false,
+            data: state.weatherCache[loc.id]
+          };
+        });
+        return JSON.stringify({ version: 1, locations });
+      };
+      try {
+        localStorage.setItem(WEATHER_CACHE_KEY, build(entries));
+      } catch (_) {
+        // 容量不足時は表示中地点だけでも残す。それも無理なら古い前回値を残さない
+        try {
+          const activeOnly = entries.filter(loc => loc.id === state.activeLocationId);
+          if (!activeOnly.length) throw new Error('no active cache');
+          localStorage.setItem(WEATHER_CACHE_KEY, build(activeOnly));
+        } catch (_) {
+          try { localStorage.removeItem(WEATHER_CACHE_KEY); } catch (_) {}
+        }
+      }
+    }
+
+    function markLocationFresh(locId, fetchedAt) {
+      state.fetchedAtByLocation[locId] = fetchedAt;
+      state.staleLocationIds = state.staleLocationIds.filter(id => id !== locId);
+    }
+
+    function markLocationStale(locId) {
+      if (state.weatherCache[locId] && !state.staleLocationIds.includes(locId)) state.staleLocationIds.push(locId);
+    }
+
+    loadWeatherCache();
 
     let toastTimer = null;
     function showToast(msg) {
@@ -630,10 +735,23 @@
       renderHeader(loc);
       const data = state.weatherCache[loc.id];
       if (!data) {
-        if (!state.isRefreshing && state.failedLocationIds.includes(loc.id)) {
+        const failed = !state.isRefreshing && state.failedLocationIds.includes(loc.id);
+        document.getElementById('homeScoreNum').textContent = '—';
+        document.getElementById('astroScoreNum').textContent = '—';
+        document.getElementById('homeScoreRing').style.strokeDashoffset = '150.8';
+        document.getElementById('scoreRingCircle').style.strokeDashoffset = '207.35';
+        document.getElementById('homeAstroVerdict').textContent = failed ? '取得失敗' : '取得中…';
+        document.getElementById('homeAstroWindow').textContent = '';
+        document.getElementById('astroVerdictPill').textContent = failed ? '取得失敗' : '取得中…';
+        if (failed) {
           document.getElementById('homeDateLabel').textContent = `${loc.name} のデータを取得できませんでした`;
           document.getElementById('homeWeatherLabel').textContent = '取得失敗';
           document.getElementById('homeRainWind').textContent = '他の地点を選ぶか、右上の再取得ボタンで再試行してください';
+          document.getElementById('homeTempRange').textContent = '';
+          document.getElementById('homeApparent').textContent = '';
+          document.getElementById('homeClothTag').textContent = '—';
+          document.getElementById('homeClothHeadline').textContent = 'データを取得できませんでした';
+          document.getElementById('weekList').innerHTML = '';
         }
         if (window.lucide) lucide.createIcons();
         return;
@@ -643,7 +761,8 @@
       renderClothingTab(loc, data);
       renderAstroTab(loc, data);
       renderCloudsTab(loc, data);
-      document.getElementById('lastUpdatedText').textContent = `最終更新: ${state.lastUpdatedAt ? formatUpdatedAt(state.lastUpdatedAt) : '—'}`;
+      const activeFetchedAt = state.fetchedAtByLocation[loc.id] || state.lastUpdatedAt;
+      document.getElementById('lastUpdatedText').textContent = `最終更新: ${activeFetchedAt ? formatUpdatedAt(activeFetchedAt) : '—'}${state.staleLocationIds.includes(loc.id) ? '（前回値）' : ''}`;
       if (state.activeTab === 'clouds') renderHourlyChart(data);
       if (window.lucide) lucide.createIcons();
     }
@@ -657,28 +776,36 @@
       const status = document.getElementById('dataStatusText');
       const refreshBtn = document.getElementById('refreshBtn');
       const updated = state.lastUpdatedAt ? formatUpdatedAt(state.lastUpdatedAt) : null;
+      const activeFetchedAt = state.fetchedAtByLocation[state.activeLocationId];
+      const activeUpdated = activeFetchedAt ? formatUpdatedAt(activeFetchedAt) : updated;
+      const activeStale = state.staleLocationIds.includes(state.activeLocationId);
       let badgeText, badgeCls, statusText;
       if (state.isRefreshing) {
-        badgeText = state.hasData ? '更新中…' : '取得中...';
+        badgeText = state.hasData ? (activeStale ? '前回値・更新中…' : '更新中…') : '取得中...';
         badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-        statusText = state.hasData && updated
-          ? `最新データを取得中です（${updated} 時点の前回値を表示中）`
+        statusText = state.hasData && activeUpdated && state.weatherCache[state.activeLocationId]
+          ? `前回値（${activeUpdated}取得）を表示中・最新データを取得しています…`
           : '最新データを取得しています…';
       } else if (state.fetchFailed) {
-        badgeText = state.hasData ? '更新失敗・前回値' : '取得失敗';
+        const activeHasData = !!state.weatherCache[state.activeLocationId];
+        badgeText = activeHasData ? '更新失敗・前回値' : '取得失敗';
         badgeCls = 'bg-rose-500/15 text-rose-300 border-rose-500/35';
-        statusText = state.hasData && updated
-          ? `更新に失敗しました（${updated} 時点の前回値を表示中）。右上の再取得ボタンで再試行できます`
+        statusText = activeHasData && activeUpdated
+          ? `更新に失敗しました。前回値（${activeUpdated}取得）を表示中です。右上の再取得ボタンで再試行できます`
           : 'データを取得できませんでした。通信環境をご確認のうえ、右上の再取得ボタンで再試行してください';
       } else if (state.hasData && state.failedLocationIds.length) {
         const failedNames = state.locations.filter(l => state.failedLocationIds.includes(l.id)).map(l => l.name).join('・');
         const activeFailed = state.failedLocationIds.includes(state.activeLocationId);
         const activeNote = activeFailed
-          ? (state.weatherCache[state.activeLocationId] ? '表示中のこの地点は前回値です。' : 'この地点は表示できません。他の地点を選ぶか、')
+          ? (state.weatherCache[state.activeLocationId] ? `表示中のこの地点は前回値（${activeUpdated}取得）です。` : 'この地点は表示できません。他の地点を選ぶか、')
           : '';
-        badgeText = '一部地点未取得';
+        badgeText = activeFailed && state.weatherCache[state.activeLocationId] ? '一部地点未取得・前回値' : '一部地点未取得';
         badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-        statusText = `最終更新: ${updated} ・ ${failedNames} を取得できませんでした。${activeNote}右上の再取得ボタンで再試行できます${state.modelsOk === false ? '（雲量モデルの一部も未取得です）' : ''}`;
+        statusText = `${activeStale ? `前回値（${activeUpdated}取得）を表示中` : `最終更新: ${updated}`} ・ ${failedNames} を取得できませんでした。${activeNote}右上の再取得ボタンで再試行できます${state.modelsOk === false ? '（雲量モデルの一部も未取得です）' : ''}`;
+      } else if (state.hasData && activeStale) {
+        badgeText = '前回値';
+        badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        statusText = `前回値（${activeUpdated}取得）を表示中です。右上の再取得ボタンで最新データを取得できます`;
       } else if (state.hasData && state.modelsOk === false) {
         badgeText = '一部モデル未取得';
         badgeCls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
@@ -810,7 +937,9 @@
           ? `<div class="rounded-2xl bg-rose-950/30 border border-rose-500/30 p-3 text-xs text-rose-300">${sLoc.name} 取得失敗</div>`
           : `<div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-3 text-xs text-slate-400">${sLoc.name} 読込中...</div>`;
         const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition');
-        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${sAstro.minTemp.toFixed(1)}°</div></button>`;
+        const sStale = state.staleLocationIds.includes(sLoc.id);
+        const sFetchedAt = state.fetchedAtByLocation[sLoc.id];
+        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${sAstro.minTemp.toFixed(1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
       }).join('');
       grid.querySelectorAll('.compare-card').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.compareLoc)));
     }
@@ -913,14 +1042,17 @@
       const settled = await Promise.allSettled(state.locations.map(loc => fetchLocationWeatherWithRetry(loc)));
       const failedIds = [];
       let okCount = 0;
+      const fetchedAt = new Date();
       settled.forEach((result, idx) => {
         const loc = state.locations[idx];
         if (result.status === 'fulfilled') {
           state.weatherCache[loc.id] = result.value.data;
           state.modelsOkByLocation[loc.id] = result.value.modelsOk;
+          markLocationFresh(loc.id, fetchedAt);
           okCount++;
         } else {
           failedIds.push(loc.id);
+          markLocationStale(loc.id);
         }
       });
       state.failedLocationIds = failedIds;
@@ -928,12 +1060,16 @@
       if (okCount > 0) {
         recomputeModelsOk();
         state.hasData = true;
-        state.lastUpdatedAt = new Date();
+        state.lastUpdatedAt = fetchedAt;
         state.fetchFailed = false;
+        saveWeatherCache();
         renderAll();
         if (failedIds.length) {
           const failedNames = state.locations.filter(l => failedIds.includes(l.id)).map(l => l.name).join('・');
-          showToast(`${failedNames} を取得できませんでした。取得できた地点を表示しています`);
+          const failedHaveCache = failedIds.every(id => state.weatherCache[id]);
+          showToast(failedHaveCache
+            ? `${failedNames} の最新データを取得できませんでした。その地点は前回値を表示しています`
+            : `${failedNames} を取得できませんでした。取得できた地点を表示しています`);
         } else if (notify) {
           showToast(state.modelsOk ? '3モデルの最新データに更新しました' : '更新しました（一部モデルは取得できませんでした）');
         }
@@ -959,10 +1095,13 @@
           recomputeModelsOk();
           state.hasData = true;
           state.lastUpdatedAt = new Date();
+          markLocationFresh(locId, state.lastUpdatedAt);
+          saveWeatherCache();
         } catch (_) {
           if (!state.failedLocationIds.includes(locId)) state.failedLocationIds.push(locId);
+          markLocationStale(locId);
           state.fetchFailed = !state.hasData;
-          showToast('この地点のデータを取得できませんでした');
+          showToast(state.weatherCache[locId] ? 'この地点の最新データを取得できませんでした。前回値を表示しています' : 'この地点のデータを取得できませんでした');
         }
         state.isRefreshing = false;
       }
