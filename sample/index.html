@@ -125,7 +125,7 @@
           <button type="button" id="goAstroBtn" class="text-left rounded-2xl bg-slate-900/75 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/40 p-4 transition flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between gap-3">
               <div class="space-y-1">
-                <span class="text-xs font-semibold text-amber-300 flex items-center gap-1.5"><i data-lucide="telescope" class="w-3.5 h-3.5"></i><span>今夜の天体観測</span></span>
+                <span class="text-xs font-semibold text-amber-300 flex items-center gap-1.5"><i data-lucide="telescope" class="w-3.5 h-3.5"></i><span id="homeAstroHeading">今夜の天体観測</span></span>
                 <div id="homeAstroVerdict" class="text-sm font-bold text-white"></div>
                 <div id="homeAstroWindow" class="text-[11px] text-slate-300"></div>
               </div>
@@ -517,6 +517,12 @@
     }
 
     function safeNum(v, fb) { return (typeof v === 'number' && !Number.isNaN(v)) ? v : fb; }
+    // 丸め結果が0になる負数（-0.4→「-0°」等）は符号を落として表示する。欠測は「—」。
+    function fmtNum(v, digits = 0) {
+      if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
+      const s = v.toFixed(digits);
+      return Number(s) === 0 ? (0).toFixed(digits) : s;
+    }
 
     function wmoInfo(code) {
       if (code === 0) return { label: '快晴', icon: 'sun', color: 'text-amber-300' };
@@ -596,9 +602,9 @@
       for (let i = start; i <= end; i++) {
         if (i < 0 || i >= h.time.length) continue;
         list.push({
-          hourLabel: h.time[i].slice(11, 16), temp: safeNum(h.temperature_2m[i], 5),
-          rainProb: safeNum(h.precipitation_probability[i], 0), humidity: safeNum(h.relative_humidity_2m[i], 60),
-          windKmh: safeNum(h.wind_speed_10m[i], 5), dewPoint: safeNum(h.dew_point_2m[i], 0), ...getHourCloudModels(h, i)
+          hourLabel: h.time[i].slice(11, 16), temp: safeNum(h.temperature_2m[i], null),
+          rainProb: safeNum(h.precipitation_probability[i], 0), humidity: safeNum(h.relative_humidity_2m[i], null),
+          windKmh: safeNum(h.wind_speed_10m[i], null), dewPoint: safeNum(h.dew_point_2m[i], null), ...getHourCloudModels(h, i)
         });
       }
       return list;
@@ -606,7 +612,10 @@
 
     function evaluateStargazing(data, dayIndex, obsMode = 'expedition') {
       const night = getNightHours(data, dayIndex, obsMode), moon = getMoonPhase(data.daily.time[dayIndex]);
-      const avg = k => Math.round(night.reduce((s, x) => s + x[k], 0) / (night.length || 1));
+      const avg = k => {
+        const vals = night.map(x => x[k]).filter(v => typeof v === 'number');
+        return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+      };
       const avgCloud = avg('ensemble'), avgEffective = avg('effective'), avgJma = avg('jma'), avgEcmwf = avg('ecmwf'), avgGfs = avg('gfs');
       const avgLow = avg('low'), avgMid = avg('mid'), avgHigh = avg('high');
 
@@ -619,18 +628,24 @@
       const spread = Math.max(avgJma, avgEcmwf, avgGfs) - Math.min(avgJma, avgEcmwf, avgGfs);
       const confidenceLabel = spread > 35 ? '一致度: 低' : spread > 15 ? '一致度: 中' : '一致度: 高';
       const maxRainProb = Math.round(Math.max(...night.map(x => x.rainProb)));
-      const avgHumidity = avg('humidity'), minTemp = Math.min(...night.map(x => x.temp));
-      const avgWindMs = night.reduce((s, x) => s + x.windKmh, 0) / (night.length || 1) / 3.6;
-      const minDewSpread = Math.min(...night.map(x => x.temp - x.dewPoint));
+      const avgHumidity = avg('humidity');
+      const nightTemps = night.map(x => x.temp).filter(v => typeof v === 'number');
+      const minTemp = nightTemps.length ? Math.min(...nightTemps) : null;
+      const nightWinds = night.map(x => x.windKmh).filter(v => typeof v === 'number');
+      const avgWindMs = nightWinds.length ? nightWinds.reduce((a, b) => a + b, 0) / nightWinds.length / 3.6 : null;
+      const dewSpreads = night.filter(x => typeof x.temp === 'number' && typeof x.dewPoint === 'number').map(x => x.temp - x.dewPoint);
+      const minDewSpread = dewSpreads.length ? Math.min(...dewSpreads) : null;
 
       let total, breakdownItems;
       if (obsMode === 'local') {
         const cloudPts = Math.round(Math.max(0, 70 * (1 - evalEffective / 100)));
         const rainPts = Math.round(Math.max(0, 15 * (1 - maxRainProb / 100)));
-        const rawTrans = Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 70) / 40)));
-        const transPts = maxRainProb === 0 ? Math.max(4, rawTrans) : rawTrans;
+        const rawTrans = avgHumidity === null ? null : Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 70) / 40)));
+        const transPts = rawTrans === null ? null : (maxRainProb === 0 ? Math.max(4, rawTrans) : rawTrans);
         const agreePts = Math.round(Math.max(0, 5 * (1 - Math.min(spread, 60) / 60)));
-        total = Math.min(100, cloudPts + rainPts + transPts + agreePts);
+        total = transPts === null
+          ? Math.round((cloudPts + rainPts + agreePts) / 90 * 100)
+          : Math.min(100, cloudPts + rainPts + transPts + agreePts);
         if (maxRainProb >= 60 || evalEffective >= 85) total = Math.min(total, 20);
         breakdownItems = [
           { label: '実効雲量', pts: cloudPts, max: 70 },
@@ -641,10 +656,12 @@
       } else {
         const cloudPts = Math.round(Math.max(0, 55 * (1 - avgEffective / 100)));
         const rainPts = Math.round(Math.max(0, 15 * (1 - maxRainProb / 100)));
-        const transPts = Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 55) / 50)));
+        const transPts = avgHumidity === null ? null : Math.round(Math.max(0, 10 * (1 - Math.max(0, avgHumidity - 55) / 50)));
         const moonPts = Math.round(Math.max(0, 10 * (1 - moon.illumination / 100)));
         const agreePts = Math.round(Math.max(0, 10 * (1 - Math.min(spread, 50) / 50)));
-        total = Math.min(100, cloudPts + rainPts + transPts + moonPts + agreePts);
+        total = transPts === null
+          ? Math.round((cloudPts + rainPts + moonPts + agreePts) / 90 * 100)
+          : Math.min(100, cloudPts + rainPts + transPts + moonPts + agreePts);
         if (maxRainProb >= 60 || avgEffective >= 85) total = Math.min(total, 20);
         breakdownItems = [
           { label: '終夜雲量', pts: cloudPts, max: 55 },
@@ -674,7 +691,8 @@
         const minPt = night.reduce((a, b) => (a.effective <= b.effective ? a : b));
         if (minPt.effective <= 55) bestWindow = `雲少なめ ${minPt.hourLabel} (${minPt.effective}%)`;
       }
-      const dewRisk = minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
+      if (avgHumidity === null) reason += '（湿度欠測のため透明度を除いて換算）';
+      const dewRisk = minDewSpread === null ? '—' : minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
       return {
         score: total, obsMode, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
         verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective: evalEffective, avgJma, avgEcmwf, avgGfs,
@@ -688,7 +706,7 @@
       const rainProb = d.precipitation_probability_max[dayIndex], windMax = d.wind_speed_10m_max[dayIndex], code = d.weather_code[dayIndex];
       const astro = evaluateStargazing(data, dayIndex, obsMode);
       const offset = sensitivity === 'cold' ? -2 : sensitivity === 'warm' ? 2 : 0;
-      const effDay = (tMax * 0.7 + tMin * 0.3) + offset, effNight = astro.minTemp + offset;
+      const effDay = (tMax * 0.7 + tMin * 0.3) + offset, effNight = astro.minTemp === null ? null : astro.minTemp + offset;
 
       let shortTag, headline, outer, tops, bottoms, accessories;
       if (effDay < 5) { shortTag = '厚手ダウン'; headline = '真冬の厳寒対策を。防風アウターと小物までフル装備で'; outer = '厚手ダウン・防風ロングコート'; tops = '厚手ニット＋発熱インナー'; bottoms = '裏起毛パンツ＋インナータイツ'; accessories = 'マフラー・手袋・ニット帽・カイロ'; }
@@ -702,14 +720,15 @@
       if (isSnowCode(code)) { shortTag = '雪・重防寒'; alerts.push({ text: '降雪予報：防滑ブーツ・撥水アウター', cls: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30' }); accessories += '・防水防滑ブーツ・傘'; }
       else if (rainProb >= 50 || isRainCode(code)) { shortTag = effDay < 12 ? '雨具＋防寒' : '雨具必須'; alerts.push({ text: `降水確率${rainProb}%：傘・防水靴`, cls: 'bg-blue-500/15 text-blue-200 border-blue-500/30' }); accessories += '・傘・防水シューズ'; }
       else if (rainProb >= 30) { alerts.push({ text: `降水確率${rainProb}%：折りたたみ傘推奨`, cls: 'bg-sky-500/15 text-sky-200 border-sky-500/30' }); }
-      if (tMax - tMin >= 9) alerts.push({ text: `寒暖差 ${(tMax - tMin).toFixed(1)}°C：重ね着推奨`, cls: 'bg-amber-500/15 text-amber-200 border-amber-500/30' });
-      if (windMax >= 15) alerts.push({ text: `風やや強め (${(windMax / 3.6).toFixed(1)}m/s)`, cls: 'bg-indigo-500/15 text-indigo-200 border-indigo-500/30' });
+      if (tMax - tMin >= 9) alerts.push({ text: `寒暖差 ${fmtNum(tMax - tMin, 1)}°C：重ね着推奨`, cls: 'bg-amber-500/15 text-amber-200 border-amber-500/30' });
+      if (windMax >= 15) alerts.push({ text: `風やや強め (${fmtNum(windMax / 3.6, 1)}m/s)`, cls: 'bg-indigo-500/15 text-indigo-200 border-indigo-500/30' });
 
-      let nightWear = effNight <= 0 ? '氷点下レベルの冷え込みです。極暖インナー＋厚手ダウン＋オーバーパンツ＋防寒ブーツ＋カイロを推奨します。'
+      let nightWear = effNight === null ? '夜間気温が取得できないため、待機用に防風の羽織りと防寒小物を持参すると安心です。'
+        : effNight <= 0 ? '氷点下レベルの冷え込みです。極暖インナー＋厚手ダウン＋オーバーパンツ＋防寒ブーツ＋カイロを推奨します。'
         : effNight <= 5 ? '夜間は真冬並みに冷えます。ダウン・ネックウォーマー・手袋・厚手靴下を追加してください。'
         : effNight <= 11 ? '夜露と放射冷却で冷えるため、防風ジャケットと薄手インナーの重ね着があると快適です。'
         : '夜間も比較的穏やかですが、待機用に長袖の防風羽織りを1枚持参すると安心です。';
-      if (astro.minDewSpread <= 2.5) nightWear += ' 露点差が小さく結露しやすいため、レンズヒーターの装着をおすすめします。';
+      if (astro.minDewSpread !== null && astro.minDewSpread <= 2.5) nightWear += ' 露点差が小さく結露しやすいため、レンズヒーターの装着をおすすめします。';
       return { shortTag, headline, outer, tops, bottoms, accessories, alerts, nightWear, nightMinTemp: astro.minTemp };
     }
 
@@ -851,9 +870,10 @@
       document.getElementById('homeWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-7 h-7 ${wmo.color}"></i>`;
       document.getElementById('homeDateLabel').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('homeWeatherLabel').textContent = wmo.label;
-      document.getElementById('homeRainWind').textContent = `降水確率 ${d.precipitation_probability_max[i]}% ・ 風 ${(d.wind_speed_10m_max[i] / 3.6).toFixed(1)}m/s`;
-      document.getElementById('homeTempRange').innerHTML = `<span class="text-rose-300">${d.temperature_2m_max[i].toFixed(0)}°</span> <span class="text-slate-500 text-lg">/</span> <span class="text-sky-300">${d.temperature_2m_min[i].toFixed(0)}°</span>`;
-      document.getElementById('homeApparent').textContent = `体感 ${d.apparent_temperature_max[i].toFixed(0)}° / ${d.apparent_temperature_min[i].toFixed(0)}°`;
+      document.getElementById('homeRainWind').textContent = `降水確率 ${fmtNum(d.precipitation_probability_max[i])}% ・ 風 ${fmtNum(typeof d.wind_speed_10m_max[i] === 'number' ? d.wind_speed_10m_max[i] / 3.6 : null, 1)}m/s`;
+      document.getElementById('homeTempRange').innerHTML = `<span class="text-rose-300">${fmtNum(d.temperature_2m_max[i])}°</span> <span class="text-slate-500 text-lg">/</span> <span class="text-sky-300">${fmtNum(d.temperature_2m_min[i])}°</span>`;
+      document.getElementById('homeApparent').textContent = `体感 ${fmtNum(d.apparent_temperature_max[i])}° / ${fmtNum(d.apparent_temperature_min[i])}°`;
+      document.getElementById('homeAstroHeading').textContent = dt.isToday ? '今夜の天体観測' : `${dt.short}(${dt.weekday})の夜の天体観測`;
       document.getElementById('homeClothTag').textContent = cloth.shortTag;
       document.getElementById('homeClothHeadline').textContent = cloth.headline;
       document.getElementById('homeAstroVerdict').textContent = `${astro.verdictShort}・${astro.verdictTitle}`;
@@ -869,7 +889,7 @@
         const sel = idx === state.selectedDayIndex;
         return `<button type="button" data-list-day="${idx}" class="week-row w-full py-3 px-2.5 rounded-xl flex items-center justify-between gap-2 transition text-left ${sel ? 'bg-sky-500/15 ring-1 ring-sky-500/40' : 'hover:bg-slate-800/50'}">
           <div class="flex items-center gap-2 min-w-[90px] shrink-0 whitespace-nowrap"><span class="text-xs font-bold ${sel ? 'text-white' : 'text-slate-200'}">${dayDt.short}(${dayDt.weekday})</span>${dayDt.isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">今日</span>' : ''}</div>
-          <div class="flex items-center gap-1.5 min-w-[68px] shrink-0 whitespace-nowrap"><i data-lucide="${dayWmo.icon}" class="w-4 h-4 ${dayWmo.color} shrink-0"></i><span class="text-xs font-semibold text-rose-300">${d.temperature_2m_max[idx].toFixed(0)}°</span><span class="text-xs text-sky-300">${d.temperature_2m_min[idx].toFixed(0)}°</span></div>
+          <div class="flex items-center gap-1.5 min-w-[68px] shrink-0 whitespace-nowrap"><i data-lucide="${dayWmo.icon}" class="w-4 h-4 ${dayWmo.color} shrink-0"></i><span class="text-xs font-semibold text-rose-300">${fmtNum(d.temperature_2m_max[idx])}°</span><span class="text-xs text-sky-300">${fmtNum(d.temperature_2m_min[idx])}°</span></div>
           <span class="hidden sm:inline-block text-[11px] text-slate-300 bg-slate-900/80 px-2.5 py-0.5 rounded-full border border-slate-800 truncate max-w-[110px]">${dayCloth.shortTag}</span>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${dayAstro.badgeClass}">${dayAstro.verdictShort} ${dayAstro.score}点</span>
         </button>`;
@@ -883,15 +903,15 @@
       document.getElementById('clothingDateSubtitle').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('detailWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-6 h-6 ${wmo.color}"></i>`;
       document.getElementById('clothingHeadline').textContent = cloth.headline;
-      document.getElementById('detailWeatherText').textContent = `${wmo.label} ・ 降水確率 ${d.precipitation_probability_max[i]}% ・ 風 ${(d.wind_speed_10m_max[i] / 3.6).toFixed(1)}m/s`;
-      document.getElementById('detailTempRange').innerHTML = `<span class="text-rose-300">${d.temperature_2m_max[i].toFixed(1)}°</span> <span class="text-slate-500 text-sm">/</span> <span class="text-sky-300">${d.temperature_2m_min[i].toFixed(1)}°</span>`;
-      document.getElementById('detailTempMeta').textContent = `体感 ${d.apparent_temperature_max[i].toFixed(0)}° / ${d.apparent_temperature_min[i].toFixed(0)}°`;
+      document.getElementById('detailWeatherText').textContent = `${wmo.label} ・ 降水確率 ${fmtNum(d.precipitation_probability_max[i])}% ・ 風 ${fmtNum(typeof d.wind_speed_10m_max[i] === 'number' ? d.wind_speed_10m_max[i] / 3.6 : null, 1)}m/s`;
+      document.getElementById('detailTempRange').innerHTML = `<span class="text-rose-300">${fmtNum(d.temperature_2m_max[i], 1)}°</span> <span class="text-slate-500 text-sm">/</span> <span class="text-sky-300">${fmtNum(d.temperature_2m_min[i], 1)}°</span>`;
+      document.getElementById('detailTempMeta').textContent = `体感 ${fmtNum(d.apparent_temperature_max[i])}° / ${fmtNum(d.apparent_temperature_min[i])}°`;
       document.getElementById('clothingAlertTags').innerHTML = cloth.alerts.map(a => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${a.cls}">${a.text}</span>`).join('');
       document.getElementById('outfitLayersGrid').innerHTML = [
         { t: 'アウター', v: cloth.outer, ic: 'shield' }, { t: 'トップス', v: cloth.tops, ic: 'shirt' },
         { t: 'ボトムス', v: cloth.bottoms, ic: 'footprints' }, { t: '小物・持ち物', v: cloth.accessories, ic: 'briefcase' }
       ].map(x => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-1"><div class="text-xs font-semibold text-sky-300 flex items-center gap-1.5"><i data-lucide="${x.ic}" class="w-3.5 h-3.5"></i><span>${x.t}</span></div><div class="text-xs text-slate-200 leading-relaxed">${x.v}</div></div>`).join('');
-      document.getElementById('nightMinTempBadge').textContent = `夜間最低 ${cloth.nightMinTemp.toFixed(1)}°C`;
+      document.getElementById('nightMinTempBadge').textContent = cloth.nightMinTemp === null ? '夜間最低 —' : `夜間最低 ${fmtNum(cloth.nightMinTemp, 1)}°C`;
       document.getElementById('nightWearText').textContent = cloth.nightWear;
     }
 
@@ -915,15 +935,15 @@
       document.getElementById('astroMetricsGrid').innerHTML = [
         { l: '統合雲量', v: `${astro.avgCloud}%`, s: `実効 ${astro.avgEffective}%`, ic: 'cloud' },
         { l: '夜間降水', v: `${astro.maxRainProb}%`, s: astro.maxRainProb < 20 ? '安心' : '注意', ic: 'droplets' },
-        { l: '結露リスク', v: astro.dewRisk, s: `露点差 ${astro.minDewSpread.toFixed(1)}°`, ic: 'thermometer-snowflake' },
-        { l: '夜間風速', v: `${astro.avgWindMs.toFixed(1)} m/s`, s: astro.avgWindMs <= 4 ? '安定' : 'ブレ注意', ic: 'wind' }
+        { l: '結露リスク', v: astro.dewRisk, s: astro.minDewSpread === null ? '露点差 —（欠測）' : `露点差 ${fmtNum(astro.minDewSpread, 1)}°`, ic: 'thermometer-snowflake' },
+        { l: '夜間風速', v: astro.avgWindMs === null ? '—' : `${fmtNum(astro.avgWindMs, 1)} m/s`, s: astro.avgWindMs === null ? '欠測' : astro.avgWindMs <= 4 ? '安定' : 'ブレ注意', ic: 'wind' }
       ].map(m => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3 space-y-1"><div class="text-[11px] text-slate-400 flex items-center gap-1"><i data-lucide="${m.ic}" class="w-3 h-3 text-sky-400"></i><span>${m.l}</span></div><div class="text-sm font-bold text-white">${m.v}</div><div class="text-[10px] text-slate-400">${m.s}</div></div>`).join('');
       document.getElementById('effectiveCloudLabel').textContent = `実効雲量 ${astro.avgEffective}%`;
       const bdGrid = document.getElementById('scoreBreakdownGrid');
       bdGrid.className = `grid grid-cols-2 ${astro.breakdownItems.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-2`;
       bdGrid.innerHTML = astro.breakdownItems.map(b => {
-        const pct = Math.round((b.pts / b.max) * 100);
-        return `<div class="rounded-xl bg-slate-950/70 border border-slate-800 px-2.5 py-2 space-y-1"><div class="flex justify-between text-[10px]"><span class="text-slate-400">${b.label}</span><span class="font-bold text-slate-200">${b.pts}/${b.max}</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${pct >= 70 ? 'bg-emerald-400' : pct >= 40 ? 'bg-sky-400' : 'bg-amber-400'}" style="width:${pct}%"></div></div></div>`;
+        const pct = b.pts === null ? 0 : Math.round((b.pts / b.max) * 100);
+        return `<div class="rounded-xl bg-slate-950/70 border border-slate-800 px-2.5 py-2 space-y-1"><div class="flex justify-between text-[10px]"><span class="text-slate-400">${b.label}${b.pts === null ? '（欠測）' : ''}</span><span class="font-bold text-slate-200">${b.pts === null ? '—' : b.pts}/${b.max}</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${pct >= 70 ? 'bg-emerald-400' : pct >= 40 ? 'bg-sky-400' : 'bg-amber-400'}" style="width:${pct}%"></div></div></div>`;
       }).join('');
       document.getElementById('sunriseTime').textContent = d.sunrise[i] ? d.sunrise[i].slice(11, 16) : '--:--';
       document.getElementById('sunsetTime').textContent = d.sunset[i] ? d.sunset[i].slice(11, 16) : '--:--';
@@ -939,7 +959,7 @@
         const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition');
         const sStale = state.staleLocationIds.includes(sLoc.id);
         const sFetchedAt = state.fetchedAtByLocation[sLoc.id];
-        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${sAstro.minTemp.toFixed(1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
+        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${fmtNum(sAstro.minTemp, 1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
       }).join('');
       grid.querySelectorAll('.compare-card').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.compareLoc)));
     }
@@ -991,7 +1011,7 @@
           scales: {
             x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
             yCloud: { type: 'linear', position: 'left', min: 0, max: 100, ticks: { color: '#94a3b8', callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.08)' } },
-            yTemp: { type: 'linear', position: 'right', ticks: { color: '#fde68a', callback: v => v + '°' }, grid: { drawOnChartArea: false } }
+            yTemp: { type: 'linear', position: 'right', ticks: { color: '#fde68a', callback: v => fmtNum(v) + '°' }, grid: { drawOnChartArea: false } }
           }
         }
       });
