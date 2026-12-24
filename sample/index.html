@@ -128,6 +128,7 @@
                 <span class="text-xs font-semibold text-amber-300 flex items-center gap-1.5"><i data-lucide="telescope" class="w-3.5 h-3.5"></i><span id="homeAstroHeading">今夜の天体観測</span></span>
                 <div id="homeAstroVerdict" class="text-sm font-bold text-white"></div>
                 <div id="homeAstroWindow" class="text-[11px] text-slate-300"></div>
+                <div id="homeAstroNote" class="text-[11px] text-amber-200/90 leading-snug"></div>
               </div>
               <div class="relative w-14 h-14 shrink-0">
                 <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
@@ -346,9 +347,9 @@
 
   <script>
     const PRESET_LOCATIONS = [
-      { id: 'saitama', name: 'さいたま市桜区', sub: '現在地・大学周辺', lat: 35.8559, lon: 139.6098, obsMode: 'local', bortleLabel: '都市部 (近場・21–24時重視)' },
-      { id: 'higashikurume', name: '東久留米市', sub: '自宅エリア', lat: 35.7580, lon: 139.5297, obsMode: 'local', bortleLabel: '郊外都市 (近場・21–24時重視)' },
-      { id: 'okutama', name: '奥多摩湖', sub: '大麦代駐車場・標高530m', lat: 35.7896, lon: 139.0431, obsMode: 'expedition', bortleLabel: '暗い夜空 (遠征・一晩中重視)' }
+      { id: 'saitama', name: 'さいたま市桜区', sub: '現在地・大学周辺', lat: 35.8559, lon: 139.6098, obsMode: 'local', bortleLabel: '都市部' },
+      { id: 'higashikurume', name: '東久留米市', sub: '自宅エリア', lat: 35.7580, lon: 139.5297, obsMode: 'local', bortleLabel: '郊外都市' },
+      { id: 'okutama', name: '奥多摩湖', sub: '大麦代駐車場・標高530m', lat: 35.7896, lon: 139.0431, obsMode: 'expedition', bortleLabel: '暗い夜空' }
     ];
     const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -692,9 +693,16 @@
         if (minPt.effective <= 55) bestWindow = `雲少なめ ${minPt.hourLabel} (${minPt.effective}%)`;
       }
       if (avgHumidity === null) reason += '（湿度欠測のため透明度を除いて換算）';
+      // 日中の天気アイコンが雨・雪でも夜間が晴れる日はスコアが高くなるため、判定対象が夜間であることを明示する
+      const dayCode = data.daily.weather_code ? data.daily.weather_code[dayIndex] : null;
+      const modeLabel = obsMode === 'local' ? '近場 21–24時' : '遠征 19–翌3時';
+      const dayPrecipNote = total >= 60 && (isRainCode(dayCode) || isSnowCode(dayCode))
+        ? `日中は${wmoInfo(dayCode).label}予報でも、スコアは夜間（${modeLabel}）の雲量・降水確率で判定しています。`
+        : '';
+      if (dayPrecipNote) reason += ` ${dayPrecipNote}`;
       const dewRisk = minDewSpread === null ? '—' : minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
       return {
-        score: total, obsMode, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
+        score: total, obsMode, modeLabel, dayPrecipNote, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
         verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective: evalEffective, avgJma, avgEcmwf, avgGfs,
         avgLow, avgMid, avgHigh, spread, confidenceLabel, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread,
         bestWindow, reason, breakdownItems, moon
@@ -761,7 +769,12 @@
         document.getElementById('scoreRingCircle').style.strokeDashoffset = '207.35';
         document.getElementById('homeAstroVerdict').textContent = failed ? '取得失敗' : '取得中…';
         document.getElementById('homeAstroWindow').textContent = '';
+        document.getElementById('homeAstroNote').textContent = '';
         document.getElementById('astroVerdictPill').textContent = failed ? '取得失敗' : '取得中…';
+        document.getElementById('astroVerdictTitle').textContent = failed ? '取得失敗' : '取得中…';
+        document.getElementById('astroBestWindow').textContent = '';
+        document.getElementById('astroReasonText').textContent = '';
+        document.getElementById('modelConfidencePill').textContent = '';
         if (failed) {
           document.getElementById('homeDateLabel').textContent = `${loc.name} のデータを取得できませんでした`;
           document.getElementById('homeWeatherLabel').textContent = '取得失敗';
@@ -877,7 +890,8 @@
       document.getElementById('homeClothTag').textContent = cloth.shortTag;
       document.getElementById('homeClothHeadline').textContent = cloth.headline;
       document.getElementById('homeAstroVerdict').textContent = `${astro.verdictShort}・${astro.verdictTitle}`;
-      document.getElementById('homeAstroWindow').textContent = `${astro.bestWindow} ・ 雲量${astro.avgCloud}%`;
+      document.getElementById('homeAstroWindow').textContent = `${astro.modeLabel} ・ ${astro.bestWindow} ・ 雲量${astro.avgCloud}%`;
+      document.getElementById('homeAstroNote').textContent = astro.dayPrecipNote;
       const ring = document.getElementById('homeScoreRing');
       ring.style.stroke = astro.ringColor; ring.style.strokeDashoffset = (150.8 * (1 - astro.score / 100)).toFixed(2);
       document.getElementById('homeScoreNum').textContent = astro.score;
@@ -947,7 +961,10 @@
       }).join('');
       document.getElementById('sunriseTime').textContent = d.sunrise[i] ? d.sunrise[i].slice(11, 16) : '--:--';
       document.getElementById('sunsetTime').textContent = d.sunset[i] ? d.sunset[i].slice(11, 16) : '--:--';
-      document.getElementById('locationBortleText').textContent = loc.bortleLabel || '';
+      // 空の暗さラベルと現在の観測モードを分けて表示する（旧保存ラベルの「(近場・…)」等の固定表記は除く）
+      const skyLabel = (loc.bortleLabel || '').replace(/\s*[（(][^）)]*[）)]\s*$/, '');
+      const modeText = obsMode === 'local' ? '近場モード（21–24時重視）' : '遠征モード（一晩中重視）';
+      document.getElementById('locationBortleText').textContent = skyLabel ? `${skyLabel} ・ ${modeText}` : modeText;
 
       document.getElementById('spotCompareTitle').innerHTML = `<i data-lucide="compass" class="w-4 h-4 text-amber-300"></i><span>${dt.short}(${dt.weekday}) 夜のスポット比較</span>`;
       const grid = document.getElementById('spotCompareGrid');
@@ -959,7 +976,7 @@
         const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition');
         const sStale = state.staleLocationIds.includes(sLoc.id);
         const sFetchedAt = state.fetchedAtByLocation[sLoc.id];
-        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">雲量 ${sAstro.avgCloud}% ・ 最低 ${fmtNum(sAstro.minTemp, 1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
+        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">${sAstro.modeLabel} ・ 雲量 ${sAstro.avgCloud}% ・ 最低 ${fmtNum(sAstro.minTemp, 1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
       }).join('');
       grid.querySelectorAll('.compare-card').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.compareLoc)));
     }
@@ -1164,7 +1181,7 @@
         citySearchResults.querySelectorAll('.city-pick-btn').forEach(btn => btn.addEventListener('click', async () => {
           const item = items[Number(btn.dataset.resIdx)];
           const newId = 'custom_' + Math.round(item.latitude * 1000) + '_' + Math.round(item.longitude * 1000);
-          if (!state.locations.some(l => l.id === newId)) state.locations.push({ id: newId, name: item.name, sub: [item.admin1, item.country].filter(Boolean).join(' '), lat: item.latitude, lon: item.longitude, obsMode: 'expedition', bortleLabel: 'カスタム登録地点 (遠征・一晩中)' });
+          if (!state.locations.some(l => l.id === newId)) state.locations.push({ id: newId, name: item.name, sub: [item.admin1, item.country].filter(Boolean).join(' '), lat: item.latitude, lon: item.longitude, obsMode: 'expedition', bortleLabel: 'カスタム登録地点' });
           closeModal(); showToast(`${item.name} を取得中...`); await selectLocation(newId); showToast(`${item.name} を追加しました`);
         }));
       } catch (_) { citySearchResults.innerHTML = '<p class="text-xs text-rose-300">地点検索に接続できませんでした。</p>'; }
