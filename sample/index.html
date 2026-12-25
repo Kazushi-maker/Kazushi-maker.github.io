@@ -150,6 +150,7 @@
           <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4 text-sky-400"></i><span>7日間のパッと見予報</span></h2>
           <span class="text-[11px] text-slate-400">タップで日を切替</span>
         </div>
+        <div id="bestNightCard"></div>
         <div id="weekList" class="divide-y divide-slate-800/80"></div>
       </div>
     </section>
@@ -709,6 +710,42 @@
       };
     }
 
+    // 今週のベストナイト: スコア60点以上の夜だけを候補にし、週末は僅差の tie-break 程度に留める。
+    // 遠征スコアには月・モデル一致度が含まれるため二重に加点しない。近場スコアには月が
+    // 含まれないため、輝面比で最大5点だけ微調整する。60点以上の夜が無い週は推さない。
+    function pickBestNight(data, obsMode = 'expedition') {
+      const entries = data.daily.time.map((iso, idx) => {
+        const astro = evaluateStargazing(data, idx, obsMode);
+        const [y, m, d] = iso.split('-').map(Number);
+        const dow = new Date(y, m - 1, d).getDay();
+        const weekendBonus = dow === 6 ? 4 : dow === 5 ? 3 : dow === 0 ? 1 : 0;
+        const moonAdjust = obsMode === 'local' ? -Math.round(astro.moon.illumination / 100 * 5) : 0;
+        return { idx, iso, dow, astro, weekendBonus, moonAdjust, rank: astro.score + weekendBonus + moonAdjust };
+      });
+      const candidates = entries.filter(e => e.astro.score >= 60);
+      const pool = candidates.length ? candidates : entries;
+      const best = [...pool].sort((a, b) => b.rank - a.rank || b.astro.score - a.astro.score || a.idx - b.idx)[0];
+      const recommended = candidates.length > 0;
+      const a = best.astro;
+      const parts = [];
+      if (a.avgCloud === Math.min(...entries.map(e => e.astro.avgCloud))) parts.push(`今週でいちばん雲が少なく（夜間雲量${a.avgCloud}%）`);
+      else parts.push(`夜間雲量${a.avgCloud}%`);
+      if (a.moon.illumination <= 25) parts.push(`月明かりも少なく（輝面比${a.moon.illumination}%）`);
+      else if (a.moon.illumination >= 75) parts.push(`ただし月明かりは強め（輝面比${a.moon.illumination}%）`);
+      else parts.push(`輝面比${a.moon.illumination}%`);
+      if (best.dow === 5) parts.push('金曜の夜で翌日は休み');
+      else if (best.dow === 6) parts.push('土曜の夜');
+      if (a.spread <= 15) parts.push('モデル一致度も高め');
+      else if (a.spread > 35) parts.push('モデル間で予報が割れているので直前確認を');
+      // 週末・月明かりの微調整で最高スコアの夜と入れ替わった場合は、その旨を明示する
+      const topScore = Math.max(...pool.map(e => e.astro.score));
+      if (recommended && a.score < topScore) parts.push(`最高スコア（${topScore}点）とは僅差のため${best.weekendBonus > 0 ? '週末' : '月明かり'}を優先`);
+      const reason = recommended
+        ? `${parts.join('、')}。`
+        : `今週は60点以上の夜がなく、無理に推せる夜はありません。いちばんましな夜でも${a.score}点のため、直前の予報で再確認してください。`;
+      return { recommended, best, entries, reason };
+    }
+
     function evaluateClothing(data, dayIndex, sensitivity, obsMode = 'expedition') {
       const d = data.daily, tMax = d.temperature_2m_max[dayIndex], tMin = d.temperature_2m_min[dayIndex];
       const rainProb = d.precipitation_probability_max[dayIndex], windMax = d.wind_speed_10m_max[dayIndex], code = d.weather_code[dayIndex];
@@ -775,6 +812,7 @@
         document.getElementById('astroBestWindow').textContent = '';
         document.getElementById('astroReasonText').textContent = '';
         document.getElementById('modelConfidencePill').textContent = '';
+        document.getElementById('bestNightCard').innerHTML = '';
         if (failed) {
           document.getElementById('homeDateLabel').textContent = `${loc.name} のデータを取得できませんでした`;
           document.getElementById('homeWeatherLabel').textContent = '取得失敗';
@@ -896,13 +934,25 @@
       ring.style.stroke = astro.ringColor; ring.style.strokeDashoffset = (150.8 * (1 - astro.score / 100)).toFixed(2);
       document.getElementById('homeScoreNum').textContent = astro.score;
 
+      const bestNight = pickBestNight(data, obsMode);
+      const bn = bestNight.best, bnDt = formatDateLabel(bn.iso, bn.idx);
+      const bnCard = document.getElementById('bestNightCard');
+      bnCard.innerHTML = `<button type="button" id="bestNightBtn" class="w-full text-left rounded-2xl p-3.5 border transition space-y-1 ${bestNight.recommended ? 'bg-amber-950/35 border-amber-400/40 hover:border-amber-300/70' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold ${bestNight.recommended ? 'text-amber-300' : 'text-slate-300'} flex items-center gap-1.5"><i data-lucide="star" class="w-3.5 h-3.5"></i><span>${bestNight.recommended ? `今週のベストナイト：${bnDt.short}(${bnDt.weekday})の夜` : '今週のベストナイト：該当なし'}</span></span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${bn.astro.badgeClass}">${bn.astro.verdictShort} ${bn.astro.score}点</span>
+        </div>
+        <div class="text-[11px] text-slate-300 leading-snug">${bestNight.recommended ? `${bn.astro.modeLabel} ・ ${bn.astro.bestWindow}。` : `参考：いちばんましなのは${bnDt.short}(${bnDt.weekday})の夜。`}${bestNight.reason}</div>
+      </button>`;
+      document.getElementById('bestNightBtn').addEventListener('click', () => { state.selectedDayIndex = bn.idx; renderAll(); });
+
       const listEl = document.getElementById('weekList');
       listEl.innerHTML = d.time.map((iso, idx) => {
         const dayDt = formatDateLabel(iso, idx), dayWmo = wmoInfo(d.weather_code[idx]);
         const dayAstro = evaluateStargazing(data, idx, obsMode), dayCloth = evaluateClothing(data, idx, state.sensitivity, obsMode);
         const sel = idx === state.selectedDayIndex;
         return `<button type="button" data-list-day="${idx}" class="week-row w-full py-3 px-2.5 rounded-xl flex items-center justify-between gap-2 transition text-left ${sel ? 'bg-sky-500/15 ring-1 ring-sky-500/40' : 'hover:bg-slate-800/50'}">
-          <div class="flex items-center gap-2 min-w-[90px] shrink-0 whitespace-nowrap"><span class="text-xs font-bold ${sel ? 'text-white' : 'text-slate-200'}">${dayDt.short}(${dayDt.weekday})</span>${dayDt.isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">今日</span>' : ''}</div>
+          <div class="flex items-center gap-2 min-w-[90px] shrink-0 whitespace-nowrap"><span class="text-xs font-bold ${sel ? 'text-white' : 'text-slate-200'}">${dayDt.short}(${dayDt.weekday})</span>${dayDt.isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">今日</span>' : ''}${bestNight.recommended && idx === bn.idx ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 font-semibold">★ベスト</span>' : ''}</div>
           <div class="flex items-center gap-1.5 min-w-[68px] shrink-0 whitespace-nowrap"><i data-lucide="${dayWmo.icon}" class="w-4 h-4 ${dayWmo.color} shrink-0"></i><span class="text-xs font-semibold text-rose-300">${fmtNum(d.temperature_2m_max[idx])}°</span><span class="text-xs text-sky-300">${fmtNum(d.temperature_2m_min[idx])}°</span></div>
           <span class="hidden sm:inline-block text-[11px] text-slate-300 bg-slate-900/80 px-2.5 py-0.5 rounded-full border border-slate-800 truncate max-w-[110px]">${dayCloth.shortTag}</span>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${dayAstro.badgeClass}">${dayAstro.verdictShort} ${dayAstro.score}点</span>
