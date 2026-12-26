@@ -129,6 +129,7 @@
                 <div id="homeAstroVerdict" class="text-sm font-bold text-white"></div>
                 <div id="homeAstroWindow" class="text-[11px] text-slate-300"></div>
                 <div id="homeAstroNote" class="text-[11px] text-amber-200/90 leading-snug"></div>
+                <div id="homeAstroTarget" class="text-[11px] text-slate-300 leading-snug"></div>
               </div>
               <div class="relative w-14 h-14 shrink-0">
                 <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
@@ -242,12 +243,22 @@
               <div class="text-[11px] text-slate-400">月相・月明かり</div>
               <div id="moonPhaseName" class="text-sm font-bold text-white"></div>
               <div id="moonStatsText" class="text-xs text-slate-300"></div>
+              <div id="moonTimesText" class="text-[11px] text-slate-300"></div>
               <div id="moonImpactText" class="text-[11px] text-amber-300/90"></div>
             </div>
           </div>
         </div>
 
         <div id="astroMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-slate-200">対象別の向き不向き</span>
+            <span id="targetWindowLabel" class="text-[11px] text-slate-400 whitespace-nowrap"></span>
+          </div>
+          <div id="targetSuitabilityList" class="space-y-2"></div>
+          <p class="text-[10px] text-slate-500 leading-snug">月の出・入りは地点の緯度経度から計算した概算です。判定は観測時間帯の雲量・降水確率と、月が出ていない暗い時間の長さから出しています。</p>
+        </div>
 
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
           <div class="flex items-center justify-between text-xs">
@@ -574,6 +585,153 @@
       return `<svg viewBox="0 0 64 64" class="w-14 h-14"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#1e293b" stroke="#475569" stroke-width="1.2"></circle><path d="${p}" fill="#fde68a"></path></svg>`;
     }
 
+    // 月の地心高度（度）。Schlyter の月位置計算（主要摂動項込み）による概算で、
+    // 月の出・入りは地心高度 +0.133°（視差・大気差・月半径の補正込みの目安）で判定する。
+    function moonAltitudeDeg(utcMs, lat, lon) {
+      const rad = Math.PI / 180, rev = x => ((x % 360) + 360) % 360;
+      const jd = utcMs / 86400000 + 2440587.5, d = jd - 2451543.5;
+      const Ms = rev(356.0470 + 0.9856002585 * d);
+      const Mm = rev(115.3654 + 13.0649929509 * d);
+      const N = rev(125.1228 - 0.0529538083 * d);
+      const incl = 5.1454, w = rev(318.0634 + 0.1643573223 * d), a = 60.2666, e = 0.054900;
+      let E = Mm + (180 / Math.PI) * e * Math.sin(Mm * rad) * (1 + e * Math.cos(Mm * rad));
+      for (let k = 0; k < 3; k++) E -= (E - (180 / Math.PI) * e * Math.sin(E * rad) - Mm) / (1 - e * Math.cos(E * rad));
+      const xv = a * (Math.cos(E * rad) - e), yv = a * Math.sqrt(1 - e * e) * Math.sin(E * rad);
+      const v = Math.atan2(yv, xv) / rad, r = Math.hypot(xv, yv), u = (v + w) * rad;
+      const xh = r * (Math.cos(N * rad) * Math.cos(u) - Math.sin(N * rad) * Math.sin(u) * Math.cos(incl * rad));
+      const yh = r * (Math.sin(N * rad) * Math.cos(u) + Math.cos(N * rad) * Math.sin(u) * Math.cos(incl * rad));
+      const zh = r * Math.sin(u) * Math.sin(incl * rad);
+      let lonEcl = Math.atan2(yh, xh) / rad, latEcl = Math.atan2(zh, Math.hypot(xh, yh)) / rad;
+      const Ls = rev(280.4665 + 0.98564736 * d), Lm = rev(N + w + Mm);
+      const D = rev(Lm - Ls), F = rev(Lm - N);
+      const sn = x => Math.sin(x * rad), cs = x => Math.cos(x * rad);
+      lonEcl += -1.274 * sn(Mm - 2 * D) + 0.658 * sn(2 * D) - 0.186 * sn(Ms) - 0.059 * sn(2 * Mm - 2 * D)
+        - 0.057 * sn(Mm - 2 * D + Ms) + 0.053 * sn(Mm + 2 * D) + 0.046 * sn(2 * D - Ms) + 0.041 * sn(Mm - Ms)
+        - 0.035 * sn(D) - 0.031 * sn(Mm + Ms) - 0.015 * sn(2 * F - 2 * D) + 0.011 * sn(Mm - 4 * D);
+      latEcl += -0.173 * sn(F - 2 * D) - 0.055 * sn(Mm - F - 2 * D) - 0.046 * sn(Mm + F - 2 * D) + 0.033 * sn(F + 2 * D) + 0.017 * sn(2 * Mm + F);
+      const dist = r - 0.58 * cs(Mm - 2 * D) - 0.46 * cs(2 * D);
+      const ecl = 23.4393 - 3.563e-7 * d;
+      const xe = dist * Math.cos(lonEcl * rad) * Math.cos(latEcl * rad);
+      const ye = dist * Math.sin(lonEcl * rad) * Math.cos(latEcl * rad);
+      const ze = dist * Math.sin(latEcl * rad);
+      const yeq = ye * Math.cos(ecl * rad) - ze * Math.sin(ecl * rad);
+      const zeq = ye * Math.sin(ecl * rad) + ze * Math.cos(ecl * rad);
+      const RA = Math.atan2(yeq, xe) / rad, Dec = Math.atan2(zeq, Math.hypot(xe, yeq)) / rad;
+      const T = (jd - 2451545.0) / 36525;
+      const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * T * T;
+      const HA = rev(gmst + lon - RA);
+      return Math.asin(Math.sin(lat * rad) * Math.sin(Dec * rad) + Math.cos(lat * rad) * Math.cos(Dec * rad) * Math.cos(HA * rad)) / rad;
+    }
+
+    // その日の夜（15時〜翌4時）の月の出・入りと、観測時間帯の中で月が出ていない暗い区間を求める。
+    // 時刻はその日0時（JST）からの分で表し、24時以降は 1440 を超える。
+    const moonNightCache = new Map();
+    function getMoonNight(isoDate, loc, obsMode) {
+      const cacheKey = `${isoDate}|${loc.lat},${loc.lon}|${obsMode}`;
+      if (moonNightCache.has(cacheKey)) return moonNightCache.get(cacheKey);
+      const [y, m, dd] = isoDate.split('-').map(Number);
+      const baseUtc = Date.UTC(y, m - 1, dd) - 9 * 3600000; // JST 0時
+      const altAt = min => moonAltitudeDeg(baseUtc + min * 60000, loc.lat, loc.lon);
+      const THR = 0.133, events = [];
+      let prevMin = 15 * 60, prevAlt = altAt(prevMin) - THR;
+      for (let min = prevMin + 10; min <= 28 * 60; min += 10) {
+        const alt = altAt(min) - THR;
+        if ((prevAlt < 0) !== (alt < 0)) {
+          let lo = prevMin, hi = min;
+          for (let k = 0; k < 20; k++) { const mid = (lo + hi) / 2; if ((altAt(mid) - THR < 0) === (prevAlt < 0)) lo = mid; else hi = mid; }
+          events.push({ type: prevAlt < 0 ? 'rise' : 'set', min: Math.round((lo + hi) / 2) });
+        }
+        prevMin = min; prevAlt = alt;
+      }
+      const winStart = (obsMode === 'local' ? 21 : 19) * 60, winEnd = (obsMode === 'local' ? 24 : 27) * 60;
+      // 時間帯内の暗い区間（月が地平線下）をイベントで区切って求める
+      const cuts = [winStart, ...events.filter(ev => ev.min > winStart && ev.min < winEnd).map(ev => ev.min), winEnd];
+      let darkSeg = null;
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        if (altAt((cuts[i] + cuts[i + 1]) / 2) <= THR && (!darkSeg || cuts[i + 1] - cuts[i] > darkSeg.end - darkSeg.start)) {
+          darkSeg = { start: cuts[i], end: cuts[i + 1] };
+        }
+      }
+      const fmtClock = min => {
+        const h = Math.floor(min / 60), mm = String(Math.round(min % 60)).padStart(2, '0');
+        return h >= 24 ? `翌${h - 24}:${mm}` : `${h}:${mm}`;
+      };
+      const eventsText = events.length
+        ? events.map(ev => `${ev.type === 'rise' ? '月の出' : '月の入'} ${fmtClock(ev.min)}`).join(' ・ ')
+        : (altAt((winStart + winEnd) / 2) > THR ? '夜間は月が出たまま' : '夜間は月が出ていない');
+      const result = { events, eventsText, darkSeg, winStart, winEnd, altAt, fmtClock };
+      if (moonNightCache.size > 64) moonNightCache.clear();
+      moonNightCache.set(cacheKey, result);
+      return result;
+    }
+
+    // 対象別の向き不向き: 観測時間帯の雲量・降水と、月明かりの有無（暗い時間の長さ）で判定する。
+    // 輝面比だけでは「月が早く沈む／遅く出る夜」を誤判定するため、月の出・入り時刻を必ず使う。
+    function evaluateTargets(night, moon, moonNight, avgEffective, maxRainProb, avgHumidity) {
+      const illum = moon.illumination, winStart = moonNight.winStart, winEnd = moonNight.winEnd;
+      const stepH = 1 / 6; // 10分刻み
+      let clearH = 0, moonUpClearH = 0, darkClearH = 0, meteorClearH = 0;
+      for (let min = winStart + 5; min < winEnd; min += 10) {
+        const hourIdx = Math.min(night.length - 1, Math.max(0, Math.floor(min / 60) - winStart / 60));
+        const pt = night[hourIdx];
+        if (!pt || pt.rainProb >= 30) continue;
+        const alt = moonNight.altAt(min), moonDown = alt <= 0.133;
+        // 月が出ていても輝面比が小さい／高度が低いほど月明かりの影響は小さい
+        let darkWeight = moonDown ? 1 : illum <= 25 ? 0.9 : illum <= 45 ? 0.5 : illum <= 65 ? 0.25 : 0.05;
+        if (!moonDown && alt < 8) darkWeight = Math.max(darkWeight, 0.45);
+        if (pt.effective <= 40) {
+          clearH += stepH;
+          if (!moonDown) moonUpClearH += stepH;
+          darkClearH += stepH * darkWeight;
+        }
+        if (pt.effective <= 25) meteorClearH += stepH * darkWeight;
+      }
+      const darkHours = moonNight.darkSeg ? (moonNight.darkSeg.end - moonNight.darkSeg.start) / 60 : 0;
+      const marks = ['×', '△', '○', '◎'];
+      const capRain = level => maxRainProb >= 50 ? 0 : maxRainProb >= 30 ? Math.min(level, 1) : level;
+      const darkText = !moonNight.darkSeg || darkHours < 0.25
+        ? null
+        : moonNight.darkSeg.start <= winStart && moonNight.darkSeg.end >= winEnd
+          ? '観測時間帯は月が出ていない'
+          : moonNight.darkSeg.start <= winStart
+            ? `月の出${moonNight.fmtClock(moonNight.darkSeg.end)}まで暗い（約${darkHours.toFixed(1)}時間）`
+            : moonNight.darkSeg.end >= winEnd
+              ? `月の入${moonNight.fmtClock(moonNight.darkSeg.start)}から暗い（約${darkHours.toFixed(1)}時間）`
+              : `${moonNight.fmtClock(moonNight.darkSeg.start)}〜${moonNight.fmtClock(moonNight.darkSeg.end)}が暗い（約${darkHours.toFixed(1)}時間）`;
+      const cloudNote = avgEffective > 55 ? 'ただし雲が多め' : avgEffective > 35 ? '雲の切れ間次第' : '';
+
+      let brightLevel = clearH >= 2 || avgEffective <= 25 ? 3 : clearH >= 1 || avgEffective <= 45 ? 2 : avgEffective <= 65 ? 1 : 0;
+      brightLevel = capRain(brightLevel);
+      const brightReason = maxRainProb >= 50 ? '降水予報のため厳しい'
+        : avgEffective > 65 ? `雲が厚く、月・惑星でも厳しい（実効雲量${avgEffective}%）`
+        : moonUpClearH >= 0.5 ? `月も出ていて月面・惑星を狙いやすい（実効雲量${avgEffective}%）`
+        : illum <= 25 ? `月明かりが少なく惑星も見やすい（実効雲量${avgEffective}%）`
+        : `月は出ていない時間帯が中心で、惑星は月明かりなしで見やすい（実効雲量${avgEffective}%）`;
+
+      let faintLevel = darkClearH >= 2.5 ? 3 : darkClearH >= 1.5 ? 2 : darkClearH >= 0.7 ? 1 : 0;
+      faintLevel = capRain(faintLevel);
+      const faintReason = maxRainProb >= 50 ? '降水予報のため厳しい'
+        : darkText ? `${darkText}${cloudNote ? `。${cloudNote}` : ''}`
+        : illum <= 25 ? `輝面比${illum}%で月明かりが少なく、暗い天体も狙いやすい`
+        : `輝面比${illum}%の月が観測時間帯を通して出ていて、淡い天体は厳しい`;
+
+      let meteorLevel = meteorClearH >= 3 && avgEffective <= 30 ? 3 : meteorClearH >= 2 ? 2 : meteorClearH >= 1 ? 1 : 0;
+      if (avgHumidity !== null && avgHumidity >= 90 && meteorLevel > 1) meteorLevel -= 1;
+      meteorLevel = capRain(meteorLevel);
+      const meteorReason = maxRainProb >= 50 ? '降水予報のため厳しい'
+        : `暗く晴れた時間は約${meteorClearH.toFixed(1)}時間${avgHumidity !== null && avgHumidity >= 90 ? '。湿度が高く透明度は低め' : ''}${darkText ? `。${darkText}` : ''}`;
+
+      const targets = [
+        { key: 'bright', label: '月・惑星', level: brightLevel, mark: marks[brightLevel], reason: brightReason },
+        { key: 'faint', label: '淡い天体（M42等）', shortLabel: '淡い天体', level: faintLevel, mark: marks[faintLevel], reason: faintReason },
+        { key: 'meteor', label: '流星', level: meteorLevel, mark: marks[meteorLevel], reason: meteorReason }
+      ];
+      const moonNote = darkText && illum >= 40
+        ? `月明かりは${illum >= 75 ? '強め' : '中程度'}だが、${darkText}`
+        : moon.impact;
+      return { targets, darkHours, darkClearH, clearH, darkText, moonNote };
+    }
+
     function getHourCloudModels(h, i) {
       const base = safeNum(h.cloud_cover ? h.cloud_cover[i] : null, 50);
       const jma = safeNum(h.cloud_cover_jma_seamless ? h.cloud_cover_jma_seamless[i] : null, base);
@@ -612,7 +770,7 @@
       return list;
     }
 
-    function evaluateStargazing(data, dayIndex, obsMode = 'expedition') {
+    function evaluateStargazing(data, dayIndex, obsMode = 'expedition', loc = null) {
       const night = getNightHours(data, dayIndex, obsMode), moon = getMoonPhase(data.daily.time[dayIndex]);
       const avg = k => {
         const vals = night.map(x => x[k]).filter(v => typeof v === 'number');
@@ -702,20 +860,27 @@
         : '';
       if (dayPrecipNote) reason += ` ${dayPrecipNote}`;
       const dewRisk = minDewSpread === null ? '—' : minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
+      // 対象別判定には地点の緯度経度（月の出・入り）が必要。地点不明時は判定を出さない
+      let moonNight = null, targetInfo = null;
+      if (loc && typeof loc.lat === 'number' && typeof loc.lon === 'number') {
+        moonNight = getMoonNight(data.daily.time[dayIndex], loc, obsMode);
+        targetInfo = evaluateTargets(night, moon, moonNight, evalEffective, maxRainProb, avgHumidity);
+        moon.impact = targetInfo.moonNote;
+      }
       return {
         score: total, obsMode, modeLabel, dayPrecipNote, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
         verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective: evalEffective, avgJma, avgEcmwf, avgGfs,
         avgLow, avgMid, avgHigh, spread, confidenceLabel, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread,
-        bestWindow, reason, breakdownItems, moon
+        bestWindow, reason, breakdownItems, moon, moonNight, targetInfo
       };
     }
 
     // 今週のベストナイト: スコア60点以上の夜だけを候補にし、週末は僅差の tie-break 程度に留める。
     // 遠征スコアには月・モデル一致度が含まれるため二重に加点しない。近場スコアには月が
     // 含まれないため、輝面比で最大5点だけ微調整する。60点以上の夜が無い週は推さない。
-    function pickBestNight(data, obsMode = 'expedition') {
+    function pickBestNight(data, obsMode = 'expedition', loc = null) {
       const entries = data.daily.time.map((iso, idx) => {
-        const astro = evaluateStargazing(data, idx, obsMode);
+        const astro = evaluateStargazing(data, idx, obsMode, loc);
         const [y, m, d] = iso.split('-').map(Number);
         const dow = new Date(y, m - 1, d).getDay();
         const weekendBonus = dow === 6 ? 4 : dow === 5 ? 3 : dow === 0 ? 1 : 0;
@@ -740,16 +905,31 @@
       // 週末・月明かりの微調整で最高スコアの夜と入れ替わった場合は、その旨を明示する
       const topScore = Math.max(...pool.map(e => e.astro.score));
       if (recommended && a.score < topScore) parts.push(`最高スコア（${topScore}点）とは僅差のため${best.weekendBonus > 0 ? '週末' : '月明かり'}を優先`);
+      // 対象別の向き不向きも添える。ベストナイトが月・惑星向きでも、淡い天体は
+      // 月の出が遅い別の夜の方が本命になることがあるため、その場合は代案を示す
+      if (recommended && a.targetInfo) {
+        const t = Object.fromEntries(a.targetInfo.targets.map(x => [x.key, x]));
+        parts.push(`対象別は月・惑星${t.bright.mark}／淡い天体${t.faint.mark}／流星${t.meteor.mark}`);
+        const faintAlt = entries
+          .filter(e => e.idx !== best.idx && e.astro.score >= 60 && e.astro.targetInfo
+            && e.astro.targetInfo.darkClearH >= a.targetInfo.darkClearH + 1.0
+            && e.astro.targetInfo.targets[1].level > t.faint.level)
+          .sort((x, y) => y.astro.targetInfo.darkClearH - x.astro.targetInfo.darkClearH)[0];
+        if (faintAlt) {
+          const altDt = formatDateLabel(faintAlt.iso, faintAlt.idx);
+          parts.push(`淡い天体（M42等）なら${altDt.short}(${altDt.weekday})の夜が本命で、${faintAlt.astro.targetInfo.darkText || faintAlt.astro.moonNight.eventsText}`);
+        }
+      }
       const reason = recommended
         ? `${parts.join('、')}。`
         : `今週は60点以上の夜がなく、無理に推せる夜はありません。いちばんましな夜でも${a.score}点のため、直前の予報で再確認してください。`;
       return { recommended, best, entries, reason };
     }
 
-    function evaluateClothing(data, dayIndex, sensitivity, obsMode = 'expedition') {
+    function evaluateClothing(data, dayIndex, sensitivity, obsMode = 'expedition', loc = null) {
       const d = data.daily, tMax = d.temperature_2m_max[dayIndex], tMin = d.temperature_2m_min[dayIndex];
       const rainProb = d.precipitation_probability_max[dayIndex], windMax = d.wind_speed_10m_max[dayIndex], code = d.weather_code[dayIndex];
-      const astro = evaluateStargazing(data, dayIndex, obsMode);
+      const astro = evaluateStargazing(data, dayIndex, obsMode, loc);
       const offset = sensitivity === 'cold' ? -2 : sensitivity === 'warm' ? 2 : 0;
       const effDay = (tMax * 0.7 + tMin * 0.3) + offset, effNight = astro.minTemp === null ? null : astro.minTemp + offset;
 
@@ -807,6 +987,11 @@
         document.getElementById('homeAstroVerdict').textContent = failed ? '取得失敗' : '取得中…';
         document.getElementById('homeAstroWindow').textContent = '';
         document.getElementById('homeAstroNote').textContent = '';
+        document.getElementById('homeAstroTarget').textContent = '';
+        document.getElementById('moonTimesText').textContent = '';
+        document.getElementById('moonImpactText').textContent = '';
+        document.getElementById('targetWindowLabel').textContent = '';
+        document.getElementById('targetSuitabilityList').innerHTML = '';
         document.getElementById('astroVerdictPill').textContent = failed ? '取得失敗' : '取得中…';
         document.getElementById('astroVerdictTitle').textContent = failed ? '取得失敗' : '取得中…';
         document.getElementById('astroBestWindow').textContent = '';
@@ -917,7 +1102,7 @@
 
     function renderHomeTab(loc, data) {
       const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), obsMode = loc.obsMode || 'expedition';
-      const wmo = wmoInfo(d.weather_code[i]), astro = evaluateStargazing(data, i, obsMode), cloth = evaluateClothing(data, i, state.sensitivity, obsMode);
+      const wmo = wmoInfo(d.weather_code[i]), astro = evaluateStargazing(data, i, obsMode, loc), cloth = evaluateClothing(data, i, state.sensitivity, obsMode, loc);
       document.getElementById('homeWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-7 h-7 ${wmo.color}"></i>`;
       document.getElementById('homeDateLabel').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('homeWeatherLabel').textContent = wmo.label;
@@ -930,11 +1115,14 @@
       document.getElementById('homeAstroVerdict').textContent = `${astro.verdictShort}・${astro.verdictTitle}`;
       document.getElementById('homeAstroWindow').textContent = `${astro.modeLabel} ・ ${astro.bestWindow} ・ 雲量${astro.avgCloud}%`;
       document.getElementById('homeAstroNote').textContent = astro.dayPrecipNote;
+      document.getElementById('homeAstroTarget').textContent = astro.targetInfo
+        ? `対象別 ${astro.targetInfo.targets.map(t => `${t.shortLabel || t.label}${t.mark}`).join('／')}（${astro.moonNight.eventsText}）`
+        : '';
       const ring = document.getElementById('homeScoreRing');
       ring.style.stroke = astro.ringColor; ring.style.strokeDashoffset = (150.8 * (1 - astro.score / 100)).toFixed(2);
       document.getElementById('homeScoreNum').textContent = astro.score;
 
-      const bestNight = pickBestNight(data, obsMode);
+      const bestNight = pickBestNight(data, obsMode, loc);
       const bn = bestNight.best, bnDt = formatDateLabel(bn.iso, bn.idx);
       const bnCard = document.getElementById('bestNightCard');
       bnCard.innerHTML = `<button type="button" id="bestNightBtn" class="w-full text-left rounded-2xl p-3.5 border transition space-y-1 ${bestNight.recommended ? 'bg-amber-950/35 border-amber-400/40 hover:border-amber-300/70' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}">
@@ -949,7 +1137,7 @@
       const listEl = document.getElementById('weekList');
       listEl.innerHTML = d.time.map((iso, idx) => {
         const dayDt = formatDateLabel(iso, idx), dayWmo = wmoInfo(d.weather_code[idx]);
-        const dayAstro = evaluateStargazing(data, idx, obsMode), dayCloth = evaluateClothing(data, idx, state.sensitivity, obsMode);
+        const dayAstro = evaluateStargazing(data, idx, obsMode, loc), dayCloth = evaluateClothing(data, idx, state.sensitivity, obsMode, loc);
         const sel = idx === state.selectedDayIndex;
         return `<button type="button" data-list-day="${idx}" class="week-row w-full py-3 px-2.5 rounded-xl flex items-center justify-between gap-2 transition text-left ${sel ? 'bg-sky-500/15 ring-1 ring-sky-500/40' : 'hover:bg-slate-800/50'}">
           <div class="flex items-center gap-2 min-w-[90px] shrink-0 whitespace-nowrap"><span class="text-xs font-bold ${sel ? 'text-white' : 'text-slate-200'}">${dayDt.short}(${dayDt.weekday})</span>${dayDt.isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-semibold">今日</span>' : ''}${bestNight.recommended && idx === bn.idx ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 font-semibold">★ベスト</span>' : ''}</div>
@@ -962,7 +1150,7 @@
     }
 
     function renderClothingTab(loc, data) {
-      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), wmo = wmoInfo(d.weather_code[i]), cloth = evaluateClothing(data, i, state.sensitivity, loc.obsMode || 'expedition');
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), wmo = wmoInfo(d.weather_code[i]), cloth = evaluateClothing(data, i, state.sensitivity, loc.obsMode || 'expedition', loc);
       document.querySelectorAll('.sens-btn').forEach(b => { b.className = `sens-btn px-2.5 py-1 rounded-lg text-xs font-medium transition ${b.dataset.sens === state.sensitivity ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'}`; });
       document.getElementById('clothingDateSubtitle').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('detailWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-6 h-6 ${wmo.color}"></i>`;
@@ -980,7 +1168,7 @@
     }
 
     function renderAstroTab(loc, data) {
-      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), obsMode = loc.obsMode || 'expedition', astro = evaluateStargazing(data, i, obsMode);
+      const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), obsMode = loc.obsMode || 'expedition', astro = evaluateStargazing(data, i, obsMode, loc);
       document.getElementById('astroDateSubtitle').textContent = `${dt.short}(${dt.weekday}) ${astro.windowLabel} ・ ${loc.name}`;
       document.querySelectorAll('.obs-mode-btn').forEach(b => { b.className = `obs-mode-btn px-2 py-1 rounded-lg text-[11px] font-medium transition ${b.dataset.obsMode === obsMode ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'}`; });
       document.getElementById('modelConfidencePill').textContent = astro.confidenceLabel;
@@ -995,7 +1183,13 @@
       document.getElementById('moonSvgContainer').innerHTML = renderMoonSvg(astro.moon.phaseRatio);
       document.getElementById('moonPhaseName').textContent = astro.moon.name;
       document.getElementById('moonStatsText').textContent = `月齢 ${astro.moon.age} ・ 輝面比 ${astro.moon.illumination}%`;
+      document.getElementById('moonTimesText').textContent = astro.moonNight ? `${astro.moonNight.eventsText}（概算）` : '';
       document.getElementById('moonImpactText').textContent = astro.moon.impact;
+      document.getElementById('targetWindowLabel').textContent = astro.modeLabel;
+      const targetBadge = ['bg-rose-500/15 text-rose-300 border-rose-500/35', 'bg-amber-500/15 text-amber-300 border-amber-500/35', 'bg-sky-500/15 text-sky-300 border-sky-500/35', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'];
+      document.getElementById('targetSuitabilityList').innerHTML = astro.targetInfo
+        ? astro.targetInfo.targets.map(t => `<div class="flex items-start gap-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${targetBadge[t.level]}">${t.mark}</span><div class="min-w-0"><span class="text-xs font-bold text-slate-100">${t.label}</span><span class="text-[11px] text-slate-400"> ― ${t.reason}</span></div></div>`).join('')
+        : '<p class="text-[11px] text-slate-400">地点情報がないため判定できません。</p>';
       document.getElementById('astroMetricsGrid').innerHTML = [
         { l: '統合雲量', v: `${astro.avgCloud}%`, s: `実効 ${astro.avgEffective}%`, ic: 'cloud' },
         { l: '夜間降水', v: `${astro.maxRainProb}%`, s: astro.maxRainProb < 20 ? '安心' : '注意', ic: 'droplets' },
@@ -1023,7 +1217,7 @@
         if (!sData) return state.failedLocationIds.includes(sLoc.id)
           ? `<div class="rounded-2xl bg-rose-950/30 border border-rose-500/30 p-3 text-xs text-rose-300">${sLoc.name} 取得失敗</div>`
           : `<div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-3 text-xs text-slate-400">${sLoc.name} 読込中...</div>`;
-        const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition');
+        const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition', sLoc);
         const sStale = state.staleLocationIds.includes(sLoc.id);
         const sFetchedAt = state.fetchedAtByLocation[sLoc.id];
         return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">${sAstro.modeLabel} ・ 雲量 ${sAstro.avgCloud}% ・ 最低 ${fmtNum(sAstro.minTemp, 1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
@@ -1032,7 +1226,7 @@
     }
 
     function renderCloudsTab(loc, data) {
-      const astro = evaluateStargazing(data, state.selectedDayIndex, loc.obsMode || 'expedition');
+      const astro = evaluateStargazing(data, state.selectedDayIndex, loc.obsMode || 'expedition', loc);
       document.getElementById('multiModelBars').innerHTML = [
         { n: 'JMA (気象庁)', t: 'GPV・SCW相当 (50%)', v: astro.avgJma, a: 'bg-sky-400' },
         { n: 'ECMWF IFS', t: 'Windy標準 (30%)', v: astro.avgEcmwf, a: 'bg-indigo-400' },
