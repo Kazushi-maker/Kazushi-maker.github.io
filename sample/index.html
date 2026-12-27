@@ -130,6 +130,7 @@
                 <div id="homeAstroWindow" class="text-[11px] text-slate-300"></div>
                 <div id="homeAstroNote" class="text-[11px] text-amber-200/90 leading-snug"></div>
                 <div id="homeAstroTarget" class="text-[11px] text-slate-300 leading-snug"></div>
+                <div id="homeAstroDew" class="text-[11px] text-slate-300 leading-snug"></div>
               </div>
               <div class="relative w-14 h-14 shrink-0">
                 <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
@@ -250,6 +251,16 @@
         </div>
 
         <div id="astroMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-slate-200 flex items-center gap-1.5"><i data-lucide="thermometer-snowflake" class="w-3.5 h-3.5 text-sky-400"></i><span>結露・霜リスクの時間帯</span></span>
+            <span id="dewWindowLabel" class="text-[11px] text-slate-400 whitespace-nowrap"></span>
+          </div>
+          <p id="dewTimelineText" class="text-xs text-slate-200 leading-relaxed"></p>
+          <div id="dewHourlyList" class="flex flex-wrap gap-1.5"></div>
+          <p class="text-[10px] text-slate-500 leading-snug">露点差（気温−露点）が2.5°以下で高リスク、5.0°以下で中リスク。気温0°以下で高リスクの時間帯は霜として表示します。数値は各時刻の露点差です。</p>
+        </div>
 
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2 text-xs">
@@ -770,6 +781,49 @@
       return list;
     }
 
+    // 結露・霜リスクの時間帯: 露点差（気温−露点）の推移から、最初に中・高リスクへ入る時刻を出す。
+    // 閾値は既存の結露リスク判定と揃える（2.5°以下=高、5.0°以下=中）。気温0°以下で高リスクなら霜。
+    // 欠測の時間帯は未判定として明示し、全欠測なら判定できない旨を返す。
+    function dewTimelineInfo(night) {
+      const pts = night.map(x => {
+        const spread = (typeof x.temp === 'number' && typeof x.dewPoint === 'number') ? x.temp - x.dewPoint : null;
+        const hr = parseInt(x.hourLabel.slice(0, 2), 10);
+        return {
+          label: `${hr < 12 ? '翌' : ''}${hr}時`, hourLabel: x.hourLabel, temp: x.temp, spread,
+          level: spread === null ? null : spread <= 2.5 ? 'high' : spread <= 5.0 ? 'mid' : 'low',
+          frost: spread !== null && spread <= 2.5 && typeof x.temp === 'number' && x.temp <= 0
+        };
+      });
+      const valid = pts.filter(p => p.spread !== null), missing = pts.length - valid.length;
+      if (!valid.length) {
+        return { text: '露点差 —（欠測）のため、結露・霜リスクの時間帯は判定できません。', shortText: '結露・霜リスク —（欠測）', hours: pts, missing };
+      }
+      const firstHigh = valid.find(p => p.level === 'high');
+      const firstMid = valid.find(p => p.level === 'mid');
+      const firstFrost = valid.find(p => p.frost);
+      const minSpread = Math.min(...valid.map(p => p.spread));
+      let text, shortText;
+      if (firstHigh) {
+        const kind = firstFrost === firstHigh ? '霜が付きやすく' : '結露しやすく';
+        const startNote = pts[0] === firstHigh
+          ? `観測開始（${firstHigh.label}）から${kind}なります`
+          : `${firstHigh.label}ごろから${kind}なります`;
+        text = (firstMid && pts.indexOf(firstMid) < pts.indexOf(firstHigh) ? `${firstMid.label}ごろからやや結露しやすく、` : '')
+          + `${startNote}（露点差 ${fmtNum(firstHigh.spread, 1)}°）`;
+        if (firstFrost && firstFrost !== firstHigh) text += `。${firstFrost.label}ごろからは気温0°以下で霜にも注意`;
+        text += '。フードやヒーターの準備を。';
+        shortText = `${firstFrost === firstHigh ? '霜' : '結露'}注意 ${pts[0] === firstHigh ? `${firstHigh.label}から` : `${firstHigh.label}ごろから`}`;
+      } else if (firstMid) {
+        text = `${firstMid.label}ごろからやや結露しやすくなります（露点差 ${fmtNum(firstMid.spread, 1)}°）。高リスク（2.5°以下）には入らない見込みです。`;
+        shortText = `結露やや注意 ${firstMid.label}ごろから`;
+      } else {
+        text = `観測時間帯を通して結露リスクは低めです（露点差の最小 ${fmtNum(minSpread, 1)}°）。`;
+        shortText = '結露リスク低め';
+      }
+      if (missing) text += `（${missing}時間分は欠測のため、その時間帯は未判定）`;
+      return { text, shortText, hours: pts, missing };
+    }
+
     function evaluateStargazing(data, dayIndex, obsMode = 'expedition', loc = null) {
       const night = getNightHours(data, dayIndex, obsMode), moon = getMoonPhase(data.daily.time[dayIndex]);
       const avg = k => {
@@ -860,6 +914,7 @@
         : '';
       if (dayPrecipNote) reason += ` ${dayPrecipNote}`;
       const dewRisk = minDewSpread === null ? '—' : minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
+      const dewInfo = dewTimelineInfo(night);
       // 対象別判定には地点の緯度経度（月の出・入り）が必要。地点不明時は判定を出さない
       let moonNight = null, targetInfo = null;
       if (loc && typeof loc.lat === 'number' && typeof loc.lon === 'number') {
@@ -870,7 +925,7 @@
       return {
         score: total, obsMode, modeLabel, dayPrecipNote, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
         verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective: evalEffective, avgJma, avgEcmwf, avgGfs,
-        avgLow, avgMid, avgHigh, spread, confidenceLabel, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread,
+        avgLow, avgMid, avgHigh, spread, confidenceLabel, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread, dewInfo,
         bestWindow, reason, breakdownItems, moon, moonNight, targetInfo
       };
     }
@@ -953,7 +1008,7 @@
         : effNight <= 5 ? '夜間は真冬並みに冷えます。ダウン・ネックウォーマー・手袋・厚手靴下を追加してください。'
         : effNight <= 11 ? '夜露と放射冷却で冷えるため、防風ジャケットと薄手インナーの重ね着があると快適です。'
         : '夜間も比較的穏やかですが、待機用に長袖の防風羽織りを1枚持参すると安心です。';
-      if (astro.minDewSpread !== null && astro.minDewSpread <= 2.5) nightWear += ' 露点差が小さく結露しやすいため、レンズヒーターの装着をおすすめします。';
+      if (astro.minDewSpread !== null && astro.minDewSpread <= 2.5) nightWear += ` ${astro.dewInfo.text}レンズヒーターの装着もおすすめします。`;
       return { shortTag, headline, outer, tops, bottoms, accessories, alerts, nightWear, nightMinTemp: astro.minTemp };
     }
 
@@ -988,6 +1043,10 @@
         document.getElementById('homeAstroWindow').textContent = '';
         document.getElementById('homeAstroNote').textContent = '';
         document.getElementById('homeAstroTarget').textContent = '';
+        document.getElementById('homeAstroDew').textContent = '';
+        document.getElementById('dewWindowLabel').textContent = '';
+        document.getElementById('dewTimelineText').textContent = '';
+        document.getElementById('dewHourlyList').innerHTML = '';
         document.getElementById('moonTimesText').textContent = '';
         document.getElementById('moonImpactText').textContent = '';
         document.getElementById('targetWindowLabel').textContent = '';
@@ -1118,6 +1177,9 @@
       document.getElementById('homeAstroTarget').textContent = astro.targetInfo
         ? `対象別 ${astro.targetInfo.targets.map(t => `${t.shortLabel || t.label}${t.mark}`).join('／')}（${astro.moonNight.eventsText}）`
         : '';
+      const homeDewEl = document.getElementById('homeAstroDew');
+      homeDewEl.textContent = astro.dewInfo.shortText;
+      homeDewEl.className = `text-[11px] leading-snug ${astro.dewRisk === '高' ? 'text-amber-200/90' : 'text-slate-300'}`;
       const ring = document.getElementById('homeScoreRing');
       ring.style.stroke = astro.ringColor; ring.style.strokeDashoffset = (150.8 * (1 - astro.score / 100)).toFixed(2);
       document.getElementById('homeScoreNum').textContent = astro.score;
@@ -1193,9 +1255,13 @@
       document.getElementById('astroMetricsGrid').innerHTML = [
         { l: '統合雲量', v: `${astro.avgCloud}%`, s: `実効 ${astro.avgEffective}%`, ic: 'cloud' },
         { l: '夜間降水', v: `${astro.maxRainProb}%`, s: astro.maxRainProb < 20 ? '安心' : '注意', ic: 'droplets' },
-        { l: '結露リスク', v: astro.dewRisk, s: astro.minDewSpread === null ? '露点差 —（欠測）' : `露点差 ${fmtNum(astro.minDewSpread, 1)}°`, ic: 'thermometer-snowflake' },
+        { l: '結露リスク', v: astro.dewRisk, s: astro.minDewSpread === null ? '露点差 —（欠測）' : `露点差の最小 ${fmtNum(astro.minDewSpread, 1)}°`, ic: 'thermometer-snowflake' },
         { l: '夜間風速', v: astro.avgWindMs === null ? '—' : `${fmtNum(astro.avgWindMs, 1)} m/s`, s: astro.avgWindMs === null ? '欠測' : astro.avgWindMs <= 4 ? '安定' : 'ブレ注意', ic: 'wind' }
       ].map(m => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3 space-y-1"><div class="text-[11px] text-slate-400 flex items-center gap-1"><i data-lucide="${m.ic}" class="w-3 h-3 text-sky-400"></i><span>${m.l}</span></div><div class="text-sm font-bold text-white">${m.v}</div><div class="text-[10px] text-slate-400">${m.s}</div></div>`).join('');
+      document.getElementById('dewWindowLabel').textContent = astro.modeLabel;
+      document.getElementById('dewTimelineText').textContent = astro.dewInfo.text;
+      const dewChipCls = { high: 'bg-rose-500/15 text-rose-200 border-rose-500/35', mid: 'bg-amber-500/15 text-amber-200 border-amber-500/35', low: 'bg-slate-900/80 text-slate-300 border-slate-800' };
+      document.getElementById('dewHourlyList').innerHTML = astro.dewInfo.hours.map(h => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${h.level ? dewChipCls[h.level] : 'bg-slate-900/80 text-slate-500 border-slate-800'}">${h.label} ${h.spread === null ? '—（欠測）' : `${fmtNum(h.spread, 1)}°${h.frost ? ' 霜' : ''}`}</span>`).join('');
       document.getElementById('effectiveCloudLabel').textContent = `実効雲量 ${astro.avgEffective}%`;
       const bdGrid = document.getElementById('scoreBreakdownGrid');
       bdGrid.className = `grid grid-cols-2 ${astro.breakdownItems.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-2`;
