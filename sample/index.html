@@ -131,6 +131,7 @@
                 <div id="homeAstroNote" class="text-[11px] text-amber-200/90 leading-snug"></div>
                 <div id="homeAstroTarget" class="text-[11px] text-slate-300 leading-snug"></div>
                 <div id="homeAstroDew" class="text-[11px] text-slate-300 leading-snug"></div>
+                <div id="homeAstroConfidence" class="text-[11px] text-slate-300 leading-snug"></div>
               </div>
               <div class="relative w-14 h-14 shrink-0">
                 <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
@@ -319,6 +320,8 @@
           <p class="text-[11px] text-slate-400 mt-0.5">JMA 50%・ECMWF 30%・GFS 20% の重み付けで統合しています</p>
         </div>
         <div id="multiModelBars" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        <p id="modelAgreementText" class="text-[11px] leading-snug"></p>
+        <p class="text-[10px] text-slate-500 leading-snug">一致度の判定基準：対象時間帯の平均雲量の最大差が15ポイント以下で「高」、35ポイント以下で「中」、35ポイント超で「低」。差が大きい夜は予報がブレやすいため、直前にSCW/Windyで再確認してください。</p>
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-200">雲の高さ別内訳（対象時間帯平均）</span>
@@ -840,7 +843,25 @@
       }
 
       const spread = Math.max(avgJma, avgEcmwf, avgGfs) - Math.min(avgJma, avgEcmwf, avgGfs);
-      const confidenceLabel = spread > 35 ? '一致度: 低' : spread > 15 ? '一致度: 中' : '一致度: 高';
+      // 一部モデルが未取得の時間帯は、欠けたモデルが統合雲量で代替されて見かけ上
+      // 一致してしまうため、一致度は判定不可として明示する（スコア計算は従来どおり）
+      const nightStart = dayIndex * 24 + (obsMode === 'local' ? 21 : 19);
+      const nightEnd = Math.min(data.hourly.time.length - 1, dayIndex * 24 + (obsMode === 'local' ? 23 : 27));
+      const modelsAvailable = ['jma_seamless', 'ecmwf_ifs025', 'gfs_seamless'].filter(m => {
+        const arr = data.hourly[`cloud_cover_${m}`];
+        if (!Array.isArray(arr)) return false;
+        for (let i = nightStart; i <= nightEnd; i++) if (typeof arr[i] === 'number') return true;
+        return false;
+      }).length;
+      const confidenceLevel = modelsAvailable < 3 ? 'unknown' : spread > 35 ? 'low' : spread > 15 ? 'mid' : 'high';
+      const confidenceJa = { high: '高', mid: '中', low: '低', unknown: '判定不可' }[confidenceLevel];
+      const confidenceLabel = confidenceLevel === 'unknown'
+        ? '一致度: 判定不可'
+        : `一致度: ${confidenceJa}（最大差${spread}ポイント）`;
+      const confidenceText = confidenceLevel === 'unknown'
+        ? 'モデル一致度は判定不可（一部モデル未取得のため、スコアは取得できた範囲で判定）'
+        : `モデル一致度 ${confidenceJa}（夜間雲量 JMA ${avgJma}%・ECMWF ${avgEcmwf}%・GFS ${avgGfs}%、最大差${spread}ポイント）`
+          + (confidenceLevel === 'low' ? '。モデル間で予報が割れているため直前確認を' : confidenceLevel === 'mid' ? '。多少のブレあり' : '');
       const maxRainProb = Math.round(Math.max(...night.map(x => x.rainProb)));
       const avgHumidity = avg('humidity');
       const nightTemps = night.map(x => x.temp).filter(v => typeof v === 'number');
@@ -888,9 +909,11 @@
 
       let verdictShort = '× 厳しい', verdictTitle = '観測は厳しい予報', badgeClass = 'bg-rose-500/15 text-rose-300 border-rose-500/35', ringColor = '#fb7185';
       let reason = maxRainProb >= 50 ? '降水予報のため屋外観測には不向きです。' : '厚い低・中層雲に覆われる見込みです。';
-      if (total >= 80) { verdictShort = '◎ 絶好'; verdictTitle = '絶好の観測日和'; badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'; ringColor = '#34d399'; reason = '3モデルとも雲量が少なく、クリアな星空が期待できます。'; }
+      if (total >= 80) { verdictShort = '◎ 絶好'; verdictTitle = '絶好の観測日和'; badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'; ringColor = '#34d399'; reason = confidenceLevel === 'unknown' ? '夜間雲量が少なく、クリアな星空が期待できます。' : '3モデルとも雲量が少なく、クリアな星空が期待できます。'; }
       else if (total >= 60) { verdictShort = '○ 観測可'; verdictTitle = '観測チャンスあり'; badgeClass = 'bg-sky-500/15 text-sky-300 border-sky-500/35'; ringColor = '#38bdf8'; reason = '狙い目の時間帯を選べば十分観測できます。'; }
-      else if (total >= 38) { verdictShort = '△ 雲多め'; verdictTitle = '雲の切れ間狙い'; badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/35'; ringColor = '#fbbf24'; reason = spread > 30 ? 'モデル間で予報が割れています。直前のSCW/Windyで要確認。' : '雲が広がりやすく、短時間の晴れ間待ちになりそうです。'; }
+      else if (total >= 38) { verdictShort = '△ 雲多め'; verdictTitle = '雲の切れ間狙い'; badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/35'; ringColor = '#fbbf24'; reason = confidenceLevel === 'low' ? 'モデル間で予報が割れています。直前のSCW/Windyで要確認。' : '雲が広がりやすく、短時間の晴れ間待ちになりそうです。'; }
+      // 高スコアでもモデル間で割れている夜は、そのまま信じず直前確認を促す
+      if (total >= 60 && confidenceLevel === 'low') reason += ` ただしモデル間で最大差${spread}ポイントと予報が割れているため、直前にSCW/Windyで再確認してください。`;
 
       let bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
       night.forEach((pt, idx) => {
@@ -925,7 +948,7 @@
       return {
         score: total, obsMode, modeLabel, dayPrecipNote, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
         verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective: evalEffective, avgJma, avgEcmwf, avgGfs,
-        avgLow, avgMid, avgHigh, spread, confidenceLabel, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread, dewInfo,
+        avgLow, avgMid, avgHigh, spread, confidenceLevel, confidenceJa, confidenceLabel, confidenceText, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread, dewInfo,
         bestWindow, reason, breakdownItems, moon, moonNight, targetInfo
       };
     }
@@ -955,8 +978,10 @@
       else parts.push(`輝面比${a.moon.illumination}%`);
       if (best.dow === 5) parts.push('金曜の夜で翌日は休み');
       else if (best.dow === 6) parts.push('土曜の夜');
-      if (a.spread <= 15) parts.push('モデル一致度も高め');
-      else if (a.spread > 35) parts.push('モデル間で予報が割れているので直前確認を');
+      if (a.confidenceLevel === 'unknown') parts.push('モデル一致度は判定不可（一部モデル未取得）');
+      else if (a.confidenceLevel === 'high') parts.push(`モデル一致度も高め（最大差${a.spread}ポイント）`);
+      else if (a.confidenceLevel === 'mid') parts.push(`モデル一致度は中（最大差${a.spread}ポイント）`);
+      else parts.push(`モデル間で予報が割れている（最大差${a.spread}ポイント）ので直前確認を`);
       // 週末・月明かりの微調整で最高スコアの夜と入れ替わった場合は、その旨を明示する
       const topScore = Math.max(...pool.map(e => e.astro.score));
       if (recommended && a.score < topScore) parts.push(`最高スコア（${topScore}点）とは僅差のため${best.weekendBonus > 0 ? '週末' : '月明かり'}を優先`);
@@ -1044,6 +1069,8 @@
         document.getElementById('homeAstroNote').textContent = '';
         document.getElementById('homeAstroTarget').textContent = '';
         document.getElementById('homeAstroDew').textContent = '';
+        document.getElementById('homeAstroConfidence').textContent = '';
+        document.getElementById('modelAgreementText').textContent = '';
         document.getElementById('dewWindowLabel').textContent = '';
         document.getElementById('dewTimelineText').textContent = '';
         document.getElementById('dewHourlyList').innerHTML = '';
@@ -1180,6 +1207,9 @@
       const homeDewEl = document.getElementById('homeAstroDew');
       homeDewEl.textContent = astro.dewInfo.shortText;
       homeDewEl.className = `text-[11px] leading-snug ${astro.dewRisk === '高' ? 'text-amber-200/90' : 'text-slate-300'}`;
+      const homeConfEl = document.getElementById('homeAstroConfidence');
+      homeConfEl.textContent = astro.confidenceText;
+      homeConfEl.className = `text-[11px] leading-snug ${astro.confidenceLevel === 'low' || astro.confidenceLevel === 'unknown' ? 'text-amber-200/90' : astro.confidenceLevel === 'high' ? 'text-emerald-200/90' : 'text-slate-300'}`;
       const ring = document.getElementById('homeScoreRing');
       ring.style.stroke = astro.ringColor; ring.style.strokeDashoffset = (150.8 * (1 - astro.score / 100)).toFixed(2);
       document.getElementById('homeScoreNum').textContent = astro.score;
@@ -1233,7 +1263,9 @@
       const i = state.selectedDayIndex, d = data.daily, dt = formatDateLabel(d.time[i], i), obsMode = loc.obsMode || 'expedition', astro = evaluateStargazing(data, i, obsMode, loc);
       document.getElementById('astroDateSubtitle').textContent = `${dt.short}(${dt.weekday}) ${astro.windowLabel} ・ ${loc.name}`;
       document.querySelectorAll('.obs-mode-btn').forEach(b => { b.className = `obs-mode-btn px-2 py-1 rounded-lg text-[11px] font-medium transition ${b.dataset.obsMode === obsMode ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-200'}`; });
-      document.getElementById('modelConfidencePill').textContent = astro.confidenceLabel;
+      const confPill = document.getElementById('modelConfidencePill');
+      confPill.textContent = astro.confidenceLabel;
+      confPill.className = `px-2.5 py-1 rounded-full text-[11px] font-semibold border ${{ high: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', mid: 'bg-slate-800 text-slate-300 border-slate-700', low: 'bg-amber-500/15 text-amber-300 border-amber-500/35', unknown: 'bg-amber-500/15 text-amber-300 border-amber-500/35' }[astro.confidenceLevel]}`;
       const pill = document.getElementById('astroVerdictPill');
       pill.textContent = `${astro.verdictShort} (${astro.score}点)`; pill.className = `px-3 py-1 rounded-full text-xs font-bold border ${astro.badgeClass}`;
       const ring = document.getElementById('scoreRingCircle');
@@ -1286,7 +1318,7 @@
         const sAstro = evaluateStargazing(sData, state.selectedDayIndex, sLoc.obsMode || 'expedition', sLoc);
         const sStale = state.staleLocationIds.includes(sLoc.id);
         const sFetchedAt = state.fetchedAtByLocation[sLoc.id];
-        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">${sAstro.modeLabel} ・ 雲量 ${sAstro.avgCloud}% ・ 最低 ${fmtNum(sAstro.minTemp, 1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
+        return `<button type="button" data-compare-loc="${sLoc.id}" class="compare-card text-left rounded-2xl p-3.5 border transition space-y-1.5 ${sLoc.id === state.activeLocationId ? 'bg-sky-950/40 border-sky-400/60' : 'bg-slate-900/60 border-slate-800 hover:border-slate-600'}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${sLoc.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${sAstro.badgeClass}">${sAstro.score}点</span></div><div class="text-[11px] text-slate-400">${sAstro.modeLabel} ・ 雲量 ${sAstro.avgCloud}% ・ 一致度 ${sAstro.confidenceJa} ・ 最低 ${fmtNum(sAstro.minTemp, 1)}°${sStale ? ` ・ 前回値${sFetchedAt ? `（${formatUpdatedAt(sFetchedAt)}取得）` : ''}` : ''}</div></button>`;
       }).join('');
       grid.querySelectorAll('.compare-card').forEach(b => b.addEventListener('click', () => selectLocation(b.dataset.compareLoc)));
     }
@@ -1298,6 +1330,9 @@
         { n: 'ECMWF IFS', t: 'Windy標準 (30%)', v: astro.avgEcmwf, a: 'bg-indigo-400' },
         { n: 'NOAA GFS', t: 'Windy比較 (20%)', v: astro.avgGfs, a: 'bg-amber-400' }
       ].map(m => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-2"><div class="flex justify-between"><span class="text-xs font-bold text-white">${m.n}</span><span class="text-base font-bold ${m.v <= 30 ? 'text-emerald-300' : m.v <= 65 ? 'text-amber-300' : 'text-rose-300'}">${m.v}%</span></div><div class="text-[10px] text-slate-400">${m.t}</div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${m.a}" style="width:${m.v}%"></div></div></div>`).join('');
+      const agreementEl = document.getElementById('modelAgreementText');
+      agreementEl.textContent = `${astro.modeLabel}の${astro.confidenceText}`;
+      agreementEl.className = `text-[11px] leading-snug ${astro.confidenceLevel === 'low' || astro.confidenceLevel === 'unknown' ? 'text-amber-200/90' : astro.confidenceLevel === 'high' ? 'text-emerald-200/90' : 'text-slate-300'}`;
       document.getElementById('cloudLayerBars').innerHTML = [
         { n: '低層雲 (星を強く遮断)', v: astro.avgLow, c: 'bg-rose-400' },
         { n: '中層雲 (星を遮断)', v: astro.avgMid, c: 'bg-amber-400' },
