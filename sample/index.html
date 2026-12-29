@@ -156,6 +156,11 @@
         <div id="bestNightCard"></div>
         <div id="weekList" class="divide-y divide-slate-800/80"></div>
       </div>
+
+      <footer class="rounded-2xl bg-slate-900/50 border border-slate-800/80 px-4 py-3 text-[11px] text-slate-400 space-y-1">
+        <div><strong class="text-slate-300">出典：</strong>Open-Meteo API（JMA Seamless / ECMWF IFS / NOAA GFS / Geocoding）</div>
+        <div id="homeLastUpdatedText" class="text-slate-500"></div>
+      </footer>
     </section>
 
     <!-- TAB 2: CLOTHING (服装) -->
@@ -1084,6 +1089,8 @@
         document.getElementById('astroReasonText').textContent = '';
         document.getElementById('modelConfidencePill').textContent = '';
         document.getElementById('bestNightCard').innerHTML = '';
+        document.getElementById('lastUpdatedText').textContent = '最終更新: —';
+        document.getElementById('homeLastUpdatedText').textContent = '最終更新: —';
         if (failed) {
           document.getElementById('homeDateLabel').textContent = `${loc.name} のデータを取得できませんでした`;
           document.getElementById('homeWeatherLabel').textContent = '取得失敗';
@@ -1103,7 +1110,9 @@
       renderAstroTab(loc, data);
       renderCloudsTab(loc, data);
       const activeFetchedAt = state.fetchedAtByLocation[loc.id] || state.lastUpdatedAt;
-      document.getElementById('lastUpdatedText').textContent = `最終更新: ${activeFetchedAt ? formatUpdatedAt(activeFetchedAt) : '—'}${state.staleLocationIds.includes(loc.id) ? '（前回値）' : ''}`;
+      const lastUpdatedLabel = `最終更新: ${activeFetchedAt ? formatUpdatedAt(activeFetchedAt) : '—'}${state.staleLocationIds.includes(loc.id) ? '（前回値）' : ''}`;
+      document.getElementById('lastUpdatedText').textContent = lastUpdatedLabel;
+      document.getElementById('homeLastUpdatedText').textContent = lastUpdatedLabel;
       if (state.activeTab === 'clouds') renderHourlyChart(data);
       if (window.lucide) lucide.createIcons();
     }
@@ -1339,10 +1348,13 @@
         { n: '上層雲 (薄雲・明るい星は透過)', v: astro.avgHigh, c: 'bg-sky-400' }
       ].map(l => `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="text-slate-300">${l.n}</span><span class="font-bold text-white">${l.v}%</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${l.c}" style="width:${l.v}%"></div></div></div>`).join('');
       const windyUrl = `https://www.windy.com/?clouds,${loc.lat.toFixed(3)},${loc.lon.toFixed(3)},9`;
+      // SCWは lat/lng/zl パラメータで表示中心を指定できる（GPV本体には同等の指定方法がない）
+      const scwUrl = `https://supercweather.com/?lat=${loc.lat.toFixed(4)}&lng=${loc.lon.toFixed(4)}&zl=9`;
       document.getElementById('externalSatelliteLinks').innerHTML = `
         <a href="${windyUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-500/35 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>Windy (雲量)</span></a>
-        <a href="https://supercweather.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/35 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>SCW (衛星・2km)</span></a>
-        <a href="https://weather-gpv.info/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>GPV気象予報</span></a>`;
+        <a href="${scwUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/35 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>SCW (衛星・2km)</span></a>
+        <a href="https://weather-gpv.info/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>GPV気象予報</span></a>
+        <span class="w-full text-[10px] text-slate-500 leading-snug">Windy・SCWは表示中の地点を中心に開きます。GPV気象予報はURLで地点を指定できないため、開いた先でエリアを選んでください。</span>`;
     }
 
     function renderHourlyChart(data) {
