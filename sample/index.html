@@ -371,6 +371,11 @@
       <div id="citySearchResults" class="space-y-2 max-h-60 overflow-y-auto">
         <p class="text-xs text-slate-400">地名を入力して検索すると、最新の7日間天気と3モデル夜間雲量を取得して追加します。</p>
       </div>
+      <div id="customLocationSection" class="hidden space-y-2 border-t border-slate-800 pt-3">
+        <div class="text-xs font-semibold text-slate-200">登録済みの追加地点</div>
+        <div id="customLocationList" class="space-y-2"></div>
+        <p class="text-[10px] text-slate-500 leading-snug">初期登録の3地点（さいたま市桜区・東久留米市・奥多摩湖）は削除できません。</p>
+      </div>
     </div>
   </div>
 
@@ -388,6 +393,7 @@
       locations: PRESET_LOCATIONS.map(l => ({ ...l })),
       activeLocationId: 'saitama',
       selectedDayIndex: 0,
+      pendingDayDate: null,
       activeTab: 'home',
       sensitivity: 'normal',
       chartMode: 'night',
@@ -434,6 +440,94 @@
         state.locations.forEach(l => { modes[l.id] = l.obsMode || 'expedition'; });
         localStorage.setItem('sorafuku_obs_modes', JSON.stringify(modes));
       } catch (_) {}
+    }
+
+    // 表示状態（タブ・地点・日付）をURLハッシュに反映し、共有とブラウザの戻る/進むに対応する。
+    // 例: #tab=astro&loc=okutama&day=2026-12-31（追加地点は name/lat/lon も付けて相手の端末でも開けるようにする）
+    const VALID_TABS = ['home', 'clothing', 'astro', 'clouds'];
+    function isCustomLocation(loc) { return !!loc && !PRESET_LOCATIONS.some(p => p.id === loc.id); }
+    // URL経由の地点名はそのままHTMLに入るため、記号を落として長さを制限する
+    function sanitizeLocationName(name) {
+      return String(name || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    }
+    function parseHashState(hash) {
+      const out = {};
+      const raw = String(hash || '').replace(/^#/, '');
+      if (!raw) return out;
+      const params = new URLSearchParams(raw);
+      const tab = params.get('tab');
+      if (VALID_TABS.includes(tab)) out.tab = tab;
+      const loc = params.get('loc');
+      if (loc) out.locId = loc;
+      const day = params.get('day');
+      if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) out.dayDate = day;
+      const lat = parseFloat(params.get('lat')), lon = parseFloat(params.get('lon'));
+      const name = sanitizeLocationName(params.get('name'));
+      if (name && Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+        out.customLoc = { name, lat, lon };
+      }
+      return out;
+    }
+    function buildHashState(tab, loc, dayDate) {
+      const params = new URLSearchParams();
+      params.set('tab', VALID_TABS.includes(tab) ? tab : 'home');
+      if (loc) {
+        params.set('loc', loc.id);
+        if (isCustomLocation(loc)) {
+          params.set('name', loc.name);
+          params.set('lat', String(loc.lat));
+          params.set('lon', String(loc.lon));
+        }
+      }
+      if (dayDate) params.set('day', dayDate);
+      return '#' + params.toString();
+    }
+    // URLで指定された状態をstateへ取り込む。未登録の追加地点は登録してから開く
+    function applyParsedHash(parsed) {
+      if (parsed.customLoc && !state.locations.some(l => l.id === parsed.locId)) {
+        const { name, lat, lon } = parsed.customLoc;
+        const newId = 'custom_' + Math.round(lat * 1000) + '_' + Math.round(lon * 1000);
+        if (!state.locations.some(l => l.id === newId)) {
+          state.locations.push({ id: newId, name, sub: '共有リンクから追加', lat, lon, obsMode: 'expedition', bortleLabel: 'カスタム登録地点' });
+        }
+        state.activeLocationId = newId;
+      } else if (parsed.locId && state.locations.some(l => l.id === parsed.locId)) {
+        state.activeLocationId = parsed.locId;
+      }
+      if (parsed.tab) state.activeTab = parsed.tab;
+      if (parsed.dayDate) state.pendingDayDate = parsed.dayDate;
+    }
+    let applyingUrlState = false;
+    let lastSyncedHash = '';
+    function currentDayDate() {
+      const data = state.weatherCache[state.activeLocationId];
+      if (data && data.daily && data.daily.time[state.selectedDayIndex]) return data.daily.time[state.selectedDayIndex];
+      return state.pendingDayDate;
+    }
+    function syncUrl(push) {
+      try {
+        const loc = state.locations.find(l => l.id === state.activeLocationId);
+        const hash = buildHashState(state.activeTab, loc, currentDayDate());
+        const url = location.pathname + location.search + hash;
+        if (push && !applyingUrlState && hash !== location.hash) history.pushState(null, '', url);
+        else history.replaceState(null, '', url);
+        lastSyncedHash = hash;
+      } catch (_) {}
+    }
+    // URLで指定された日付を、データ取得後に日インデックスへ変換する（予報範囲外なら今日のまま）
+    function resolvePendingDay(data) {
+      if (!state.pendingDayDate || !data || !data.daily) return false;
+      const idx = data.daily.time.indexOf(state.pendingDayDate);
+      state.pendingDayDate = null;
+      if (idx >= 0) state.selectedDayIndex = idx;
+      return true;
+    }
+    function selectDay(idx, scrollToTop) {
+      state.selectedDayIndex = idx;
+      state.pendingDayDate = null;
+      renderAll();
+      syncUrl(true);
+      if (scrollToTop) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // 地点ごとの前回成功データを保持し、起動時・取得失敗時に「前回値」として表示する
@@ -1042,7 +1136,7 @@
       return { shortTag, headline, outer, tops, bottoms, accessories, alerts, nightWear, nightMinTemp: astro.minTemp };
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, push = true) {
       state.activeTab = tabName;
       document.querySelectorAll('.tab-view').forEach(s => s.classList.toggle('hidden', s.id !== `view-${tabName}`));
       document.querySelectorAll('.tab-btn').forEach(b => {
@@ -1056,6 +1150,7 @@
         const loc = state.locations.find(l => l.id === state.activeLocationId) || state.locations[0];
         if (state.weatherCache[loc.id]) renderHourlyChart(state.weatherCache[loc.id]);
       }
+      syncUrl(push);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1063,6 +1158,12 @@
       const loc = state.locations.find(l => l.id === state.activeLocationId) || state.locations[0];
       renderHeader(loc);
       const data = state.weatherCache[loc.id];
+      if (data) {
+        const resolved = resolvePendingDay(data);
+        if (state.selectedDayIndex >= data.daily.time.length) state.selectedDayIndex = data.daily.time.length - 1;
+        if (state.selectedDayIndex < 0) state.selectedDayIndex = 0;
+        if (resolved) syncUrl(false);
+      }
       if (!data) {
         const failed = !state.isRefreshing && state.failedLocationIds.includes(loc.id);
         document.getElementById('homeScoreNum').textContent = '—';
@@ -1192,7 +1293,7 @@
         const dt = formatDateLabel(iso, i);
         return `<button type="button" data-sub-day="${i}" class="sub-day-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${i === state.selectedDayIndex ? 'bg-sky-500/20 text-sky-200 border-sky-400/60' : 'bg-slate-900/75 text-slate-400 border-slate-800'}">${dt.isToday ? '今日 ' : ''}${dt.short}(${dt.weekday})</button>`;
       }).join('');
-      el.querySelectorAll('.sub-day-btn').forEach(b => b.addEventListener('click', () => { state.selectedDayIndex = Number(b.dataset.subDay); renderAll(); }));
+      el.querySelectorAll('.sub-day-btn').forEach(b => b.addEventListener('click', () => selectDay(Number(b.dataset.subDay), false)));
     }
 
     function renderHomeTab(loc, data) {
@@ -1233,7 +1334,7 @@
         </div>
         <div class="text-[11px] text-slate-300 leading-snug">${bestNight.recommended ? `${bn.astro.modeLabel} ・ ${bn.astro.bestWindow}。` : `参考：いちばんましなのは${bnDt.short}(${bnDt.weekday})の夜。`}${bestNight.reason}</div>
       </button>`;
-      document.getElementById('bestNightBtn').addEventListener('click', () => { state.selectedDayIndex = bn.idx; renderAll(); });
+      document.getElementById('bestNightBtn').addEventListener('click', () => selectDay(bn.idx, true));
 
       const listEl = document.getElementById('weekList');
       listEl.innerHTML = d.time.map((iso, idx) => {
@@ -1247,7 +1348,7 @@
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${dayAstro.badgeClass}">${dayAstro.verdictShort} ${dayAstro.score}点</span>
         </button>`;
       }).join('');
-      listEl.querySelectorAll('.week-row').forEach(b => b.addEventListener('click', () => { state.selectedDayIndex = Number(b.dataset.listDay); renderAll(); }));
+      listEl.querySelectorAll('.week-row').forEach(b => b.addEventListener('click', () => selectDay(Number(b.dataset.listDay), true)));
     }
 
     function renderClothingTab(loc, data) {
@@ -1458,6 +1559,7 @@
         state.fetchFailed = false;
         saveWeatherCache();
         renderAll();
+        syncUrl(false);
         if (failedIds.length) {
           const failedNames = state.locations.filter(l => failedIds.includes(l.id)).map(l => l.name).join('・');
           const failedHaveCache = failedIds.every(id => state.weatherCache[id]);
@@ -1475,7 +1577,7 @@
     }
 
     async function selectLocation(locId) {
-      state.activeLocationId = locId; savePrefs();
+      state.activeLocationId = locId; savePrefs(); syncUrl(true);
       const loc = state.locations.find(l => l.id === locId);
       if (loc && !state.weatherCache[locId]) {
         state.isRefreshing = true;
@@ -1500,6 +1602,28 @@
         state.isRefreshing = false;
       }
       renderAll();
+      syncUrl(false);
+    }
+
+    // 追加地点のみ削除できる（初期登録の3地点は対象外）。表示中の地点を消したら先頭の地点へ戻す
+    function deleteLocation(locId) {
+      const loc = state.locations.find(l => l.id === locId);
+      if (!loc || !isCustomLocation(loc)) return;
+      if (!window.confirm(`${loc.name} を登録地点から削除しますか？`)) return;
+      state.locations = state.locations.filter(l => l.id !== locId);
+      delete state.weatherCache[locId];
+      delete state.modelsOkByLocation[locId];
+      delete state.fetchedAtByLocation[locId];
+      state.failedLocationIds = state.failedLocationIds.filter(id => id !== locId);
+      state.staleLocationIds = state.staleLocationIds.filter(id => id !== locId);
+      if (state.activeLocationId === locId) state.activeLocationId = state.locations[0].id;
+      recomputeModelsOk();
+      savePrefs();
+      saveWeatherCache();
+      renderCustomLocationList();
+      renderAll();
+      syncUrl(false);
+      showToast(`${loc.name} を削除しました`);
     }
 
     document.querySelectorAll('.tab-btn, .tab-btn-mobile').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -1522,7 +1646,16 @@
 
     const searchModal = document.getElementById('searchModal'), citySearchInput = document.getElementById('citySearchInput'), citySearchResults = document.getElementById('citySearchResults');
     const closeModal = () => { searchModal.classList.add('hidden'); searchModal.classList.remove('flex'); };
-    document.getElementById('openSearchBtn').addEventListener('click', () => { searchModal.classList.remove('hidden'); searchModal.classList.add('flex'); citySearchInput.focus(); });
+    function renderCustomLocationList() {
+      const section = document.getElementById('customLocationSection');
+      const listEl = document.getElementById('customLocationList');
+      const customs = state.locations.filter(isCustomLocation);
+      section.classList.toggle('hidden', !customs.length);
+      listEl.innerHTML = customs.map(loc => `<div class="rounded-xl bg-slate-900/80 border border-slate-700/80 px-3.5 py-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-sm font-semibold text-white truncate">${loc.name}</div><div class="text-[11px] text-slate-400 truncate">${loc.sub || ''}${loc.id === state.activeLocationId ? ' ・ 表示中' : ''}</div></div><button type="button" data-del-loc="${loc.id}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition" aria-label="${loc.name}を削除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>削除</span></button></div>`).join('');
+      listEl.querySelectorAll('[data-del-loc]').forEach(b => b.addEventListener('click', () => deleteLocation(b.dataset.delLoc)));
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('openSearchBtn').addEventListener('click', () => { renderCustomLocationList(); searchModal.classList.remove('hidden'); searchModal.classList.add('flex'); citySearchInput.focus(); });
     document.getElementById('closeSearchBtn').addEventListener('click', closeModal);
     searchModal.addEventListener('click', e => { if (e.target === searchModal) closeModal(); });
 
@@ -1562,9 +1695,31 @@
       } catch (_) {}
     }
 
+    // ブラウザの戻る/進むやURLハッシュの手編集で、タブ・地点・日付をURL側に合わせる
+    function onUrlStateChange() {
+      if (location.hash === lastSyncedHash) return;
+      const parsed = parseHashState(location.hash);
+      applyingUrlState = true;
+      try {
+        applyParsedHash(parsed);
+        savePrefs();
+        switchTab(state.activeTab, false);
+        if (state.weatherCache[state.activeLocationId]) renderAll();
+        else selectLocation(state.activeLocationId);
+        syncUrl(false);
+      } finally {
+        applyingUrlState = false;
+      }
+    }
+    window.addEventListener('popstate', onUrlStateChange);
+    window.addEventListener('hashchange', onUrlStateChange);
+
     setupPwaHomeScreen();
-    switchTab('home');
+    const initialHash = parseHashState(location.hash);
+    if (Object.keys(initialHash).length) { applyParsedHash(initialHash); savePrefs(); }
+    switchTab(state.activeTab, false);
     renderAll();
+    syncUrl(false);
     refreshAllLocations(false);
   </script>
 </body>
