@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="500円貯金" />
+  <title>五百円玉貯金 Webアプリ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --coin-gold-1: #f6d365;
+      --coin-gold-2: #d49b27;
+    }
+    body {
+      font-family: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .coin-500 {
+      background: radial-gradient(circle at 50% 50%, #ffffff 0%, #e5e7eb 48%, #cbd5e1 53%, transparent 55%),
+                  linear-gradient(135deg, var(--coin-gold-1) 0%, var(--coin-gold-2) 100%);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.75), 0 2px 6px rgba(180, 125, 20, 0.28);
+      border: 1.5px solid #c68b18;
+    }
+    .coin-slot-filled {
+      background: radial-gradient(circle at 50% 50%, #ffffff 0%, #e2e8f0 47%, #cbd5e1 52%, transparent 54%),
+                  linear-gradient(135deg, #fde047 0%, #d97706 100%);
+      border: 1.5px solid #b45309;
+      box-shadow: 0 1px 3px rgba(180, 83, 9, 0.25);
+      color: #78350f;
+    }
+    .coin-slot-empty {
+      background-color: #f1f5f9;
+      border: 1.5px dashed #cbd5e1;
+      color: #94a3b8;
+    }
+    .coin-slot-next {
+      background-color: #fffbeb;
+      border: 1.5px dashed #f59e0b;
+      color: #d97706;
+      cursor: pointer;
+    }
+    .coin-slot-next:hover { background-color: #fef3c7; transform: scale(1.08); }
+    @keyframes coinPop {
+      0% { transform: scale(0.7); opacity: 0.4; }
+      60% { transform: scale(1.14); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-coin-pop { animation: coinPop 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.95); opacity: 1; }
+      100% { transform: translateY(-28px) scale(1.05); opacity: 0; }
+    }
+    .float-badge { animation: floatUp 0.7s ease-out forwards; }
+    .nav-btn[aria-current="page"] { color: #d97706; }
+    .nav-btn[aria-current="page"] .nav-pill { background-color: #fef3c7; }
+    .ring-progress { transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-24 sm:pb-10">
+  <!-- Sticky Top App Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
+      <div class="coin-500 w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-extrabold text-amber-900 shrink-0" aria-hidden="true">500</div>
+      <h1 class="text-base font-bold tracking-tight truncate">五百円玉貯金</h1>
+      <span id="headerTotal" class="ml-auto text-sm font-bold text-amber-700 tabular-nums whitespace-nowrap">0円</span>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+    <!-- ホーム -->
+    <section id="tab-home" class="space-y-5">
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex items-center gap-5">
+          <div class="relative w-32 h-32 shrink-0" role="img" aria-label="目標に対する進捗リング">
+            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#f1f5f9" stroke-width="12"></circle>
+              <circle id="ring" class="ring-progress" cx="60" cy="60" r="52" fill="none" stroke="url(#goldGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
+              <defs>
+                <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f6d365"></stop>
+                  <stop offset="100%" stop-color="#d49b27"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="percent" class="text-2xl font-extrabold tabular-nums">0%</span>
+              <span class="text-[11px] text-slate-500">達成率</span>
+            </div>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-xs text-slate-500">現在の貯金額</p>
+            <p id="total" class="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight">0<span class="text-lg font-bold ml-1">円</span></p>
+            <p class="text-sm text-slate-600 tabular-nums"><span id="count">0</span>枚 ／ 目標 <span id="goalLabel">100,000</span>円</p>
+            <p id="remaining" class="text-sm text-amber-700 font-semibold tabular-nums">あと100,000円（200枚）</p>
+          </div>
+        </div>
+
+        <div class="relative mt-5">
+          <div id="floatLayer" class="pointer-events-none absolute inset-x-0 -top-2 flex justify-center" aria-hidden="true"></div>
+          <button id="addBtn" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-white text-lg font-extrabold shadow-md shadow-amber-500/30 active:scale-[0.98] transition">
+            500円玉を1枚入れる
+          </button>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <button id="removeBtn" type="button" class="py-3 rounded-2xl bg-white border border-slate-300 text-slate-700 font-bold active:scale-[0.98] transition disabled:opacity-40 disabled:pointer-events-none">
+              1枚取り出す
+            </button>
+            <button id="undoBtn" type="button" class="py-3 rounded-2xl bg-white border border-slate-300 text-slate-700 font-bold active:scale-[0.98] transition disabled:opacity-40 disabled:pointer-events-none">
+              直前の操作を取り消す
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex items-baseline justify-between gap-3 mb-3">
+          <h2 class="font-bold">コインスロット</h2>
+          <p id="slotInfo" class="text-xs text-slate-500 tabular-nums whitespace-nowrap"></p>
+        </div>
+        <div id="slots" class="grid grid-cols-10 gap-1.5 sm:gap-2" aria-label="コインスロット。点滅する次のマスをタップすると500円玉を1枚追加します"></div>
+        <div id="slotPager" class="hidden items-center justify-between mt-4">
+          <button id="slotPrev" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold disabled:opacity-40 disabled:pointer-events-none">前へ</button>
+          <span id="slotPageLabel" class="text-sm text-slate-600 tabular-nums"></span>
+          <button id="slotNext" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold disabled:opacity-40 disabled:pointer-events-none">次へ</button>
+        </div>
+        <p class="text-xs text-slate-500 mt-3">金色のマスが貯まった分、点線のマスが残りです。次のマス（黄色い点線）をタップしても1枚追加できます。</p>
+      </div>
+    </section>
+
+    <!-- 履歴・グラフ -->
+    <section id="tab-history" class="space-y-5 hidden">
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+        <h2 class="font-bold mb-3">累積の推移</h2>
+        <div class="relative h-56">
+          <canvas id="chart" aria-label="貯金額の累積推移グラフ" role="img"></canvas>
+        </div>
+        <p id="chartEmpty" class="hidden text-sm text-slate-500 text-center py-8">まだ記録がありません。500円玉を入れるとグラフが描かれます。</p>
+      </div>
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex items-baseline justify-between gap-3 mb-2">
+          <h2 class="font-bold">履歴</h2>
+          <span id="historyCount" class="text-xs text-slate-500 tabular-nums"></span>
+        </div>
+        <ul id="historyList" class="divide-y divide-slate-100"></ul>
+        <p id="historyEmpty" class="text-sm text-slate-500 py-4 text-center">まだ履歴がありません。</p>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-settings" class="space-y-5 hidden">
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <h2 class="font-bold">目標金額</h2>
+        <label class="block">
+          <span class="text-sm text-slate-600">目標（円、500円単位）</span>
+          <input id="goalInput" type="number" inputmode="numeric" min="500" step="500" class="mt-1 w-full rounded-2xl border border-slate-300 px-4 py-3 text-lg font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </label>
+        <p id="goalError" class="hidden text-sm text-red-600 font-semibold"></p>
+        <button id="goalSave" type="button" class="w-full py-3 rounded-2xl bg-amber-500 text-white font-extrabold active:scale-[0.98] transition">目標を保存する</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="goal-preset px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-sm font-bold text-amber-800 tabular-nums" data-goal="10000">1万円</button>
+          <button type="button" class="goal-preset px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-sm font-bold text-amber-800 tabular-nums" data-goal="30000">3万円</button>
+          <button type="button" class="goal-preset px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-sm font-bold text-amber-800 tabular-nums" data-goal="50000">5万円</button>
+          <button type="button" class="goal-preset px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-sm font-bold text-amber-800 tabular-nums" data-goal="100000">10万円</button>
+          <button type="button" class="goal-preset px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-sm font-bold text-amber-800 tabular-nums" data-goal="300000">30万円</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+        <h2 class="font-bold">データ</h2>
+        <p class="text-sm text-slate-600">記録はこの端末のブラウザ（localStorage）に保存されます。ブラウザのデータを消すと記録も消えます。</p>
+        <button id="resetBtn" type="button" class="w-full py-3 rounded-2xl bg-white border border-red-300 text-red-600 font-extrabold active:scale-[0.98] transition">すべての記録をリセットする</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 下部ナビ -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200" aria-label="メインナビゲーション">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 px-4 pb-[env(safe-area-inset-bottom)]">
+      <button type="button" class="nav-btn flex flex-col items-center gap-0.5 py-2 text-slate-500" data-tab="home" aria-current="page">
+        <span class="nav-pill px-4 py-0.5 rounded-full"><i data-lucide="piggy-bank" class="w-6 h-6"></i></span>
+        <span class="text-[11px] font-bold">貯金</span>
+      </button>
+      <button type="button" class="nav-btn flex flex-col items-center gap-0.5 py-2 text-slate-500" data-tab="history">
+        <span class="nav-pill px-4 py-0.5 rounded-full"><i data-lucide="chart-line" class="w-6 h-6"></i></span>
+        <span class="text-[11px] font-bold">履歴</span>
+      </button>
+      <button type="button" class="nav-btn flex flex-col items-center gap-0.5 py-2 text-slate-500" data-tab="settings">
+        <span class="nav-pill px-4 py-0.5 rounded-full"><i data-lucide="settings" class="w-6 h-6"></i></span>
+        <span class="text-[11px] font-bold">設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    'use strict';
+    var STORAGE_KEY = 'coin500-v1';
+    var COIN = 500;
+    var DEFAULT_GOAL = 100000;
+    var SLOT_PAGE_SIZE = 100;
+
+    // ---- 純粋ロジック（テスト対象） ----
+    function fmt(n) {
+      var v = Math.round(Number(n) || 0);
+      if (v === 0) v = 0; // -0 を表示しない
+      return v.toLocaleString('ja-JP');
+    }
+    function totalOf(state) { return state.count * COIN; }
+    function goalCoins(state) { return Math.max(1, Math.round(state.goal / COIN)); }
+    function percentOf(state) {
+      if (!state.goal || state.goal <= 0) return 0;
+      return Math.min(100, Math.floor(totalOf(state) / state.goal * 100));
+    }
+    function validateGoal(value) {
+      var n = Number(value);
+      if (!isFinite(n) || n <= 0) return { ok: false, error: '目標金額は1円以上の数字で入力してください。' };
+      if (n % COIN !== 0) return { ok: false, error: '目標金額は500円単位で入力してください（例: 30000）。' };
+      if (n > 100000000) return { ok: false, error: '目標金額が大きすぎます（上限1億円）。' };
+      return { ok: true, goal: n };
+    }
+    function applyDelta(state, delta, nowIso) {
+      var next = { goal: state.goal, count: state.count, history: state.history.slice() };
+      var newCount = state.count + delta;
+      if (newCount < 0) return null;
+      next.count = newCount;
+      next.history.push({ t: nowIso, delta: delta, count: newCount });
+      return next;
+    }
+    function undoLast(state) {
+      if (!state.history.length) return null;
+      var last = state.history[state.history.length - 1];
+      var next = { goal: state.goal, count: state.count - last.delta, history: state.history.slice(0, -1) };
+      if (next.count < 0) next.count = 0;
+      return next;
+    }
+    function milestoneCrossed(beforeTotal, afterTotal, goal) {
+      if (afterTotal > beforeTotal && beforeTotal < goal && afterTotal >= goal) return 'goal';
+      if (afterTotal > beforeTotal && Math.floor(afterTotal / 10000) > Math.floor(beforeTotal / 10000)) return 'man';
+      return null;
+    }
+    function sanitizeState(raw) {
+      var s = { goal: DEFAULT_GOAL, count: 0, history: [] };
+      if (!raw || typeof raw !== 'object') return s;
+      var g = validateGoal(raw.goal);
+      if (g.ok) s.goal = g.goal;
+      if (Array.isArray(raw.history)) {
+        s.history = raw.history.filter(function (h) {
+          return h && typeof h.t === 'string' && (h.delta === 1 || h.delta === -1) && isFinite(h.count) && h.count >= 0;
+        }).map(function (h) { return { t: h.t, delta: h.delta, count: Math.floor(h.count) }; });
+      }
+      if (isFinite(raw.count) && raw.count >= 0) s.count = Math.floor(raw.count);
+      else if (s.history.length) s.count = s.history[s.history.length - 1].count;
+      return s;
+    }
+
+    // ---- 状態と保存 ----
+    var state = load();
+    var slotPage = 0;
+    var chart = null;
+    var currentTab = 'home';
+
+    function load() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        return sanitizeState(raw ? JSON.parse(raw) : null);
+      } catch (e) { return sanitizeState(null); }
+    }
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* 保存失敗時は表示のみ継続 */ }
+    }
+
+    // ---- 描画 ----
+    function $(id) { return document.getElementById(id); }
+    function render(popLast) {
+      var total = totalOf(state);
+      var pct = percentOf(state);
+      var gc = goalCoins(state);
+      $('headerTotal').textContent = fmt(total) + '円';
+      $('total').innerHTML = fmt(total) + '<span class="text-lg font-bold ml-1">円</span>';
+      $('count').textContent = fmt(state.count);
+      $('goalLabel').textContent = fmt(state.goal);
+      $('percent').textContent = pct + '%';
+      var remain = state.goal - total;
+      $('remaining').textContent = remain > 0
+        ? 'あと' + fmt(remain) + '円（' + fmt(Math.ceil(remain / COIN)) + '枚）'
+        : '目標達成！おめでとうございます🎉';
+      var C = 326.73;
+      $('ring').style.strokeDashoffset = String(C * (1 - Math.min(1, total / state.goal)));
+      $('removeBtn').disabled = state.count <= 0;
+      $('undoBtn').disabled = state.history.length === 0;
+      renderSlots(popLast, gc);
+      renderHistory();
+      if (currentTab === 'history') renderChart();
+      if (window.lucide) lucide.createIcons();
+    }
+    function renderSlots(popLast, gc) {
+      var pages = Math.max(1, Math.ceil(Math.max(gc, state.count) / SLOT_PAGE_SIZE));
+      // 現在の枚数が見えるページへ寄せる
+      var focusPage = Math.floor(Math.min(state.count, Math.max(gc, state.count) - 1) / SLOT_PAGE_SIZE);
+      if (slotPage >= pages) slotPage = pages - 1;
+      if (popLast) slotPage = focusPage;
+      var start = slotPage * SLOT_PAGE_SIZE;
+      var end = Math.min(start + SLOT_PAGE_SIZE, Math.max(gc, state.count));
+      var html = '';
+      for (var i = start; i < end; i++) {
+        if (i < state.count) {
+          var pop = popLast && i === state.count - 1 ? ' animate-coin-pop' : '';
+          html += '<div class="coin-slot-filled' + pop + ' aspect-square rounded-full flex items-center justify-center text-[9px] sm:text-[10px] font-extrabold" aria-label="' + (i + 1) + '枚目、貯金済み">500</div>';
+        } else if (i === state.count) {
+          html += '<button type="button" id="nextSlot" class="coin-slot-next aspect-square rounded-full flex items-center justify-center text-[9px] sm:text-[10px] font-extrabold transition" aria-label="次のマス。タップで500円玉を1枚追加">＋</button>';
+        } else {
+          html += '<div class="coin-slot-empty aspect-square rounded-full flex items-center justify-center text-[9px] sm:text-[10px] font-bold" aria-hidden="true">500</div>';
+        }
+      }
+      $('slots').innerHTML = html;
+      $('slotInfo').textContent = fmt(state.count) + ' / ' + fmt(gc) + '枚';
+      var pager = $('slotPager');
+      if (pages > 1) {
+        pager.classList.remove('hidden'); pager.classList.add('flex');
+        $('slotPageLabel').textContent = (slotPage + 1) + ' / ' + pages + 'ページ（' + fmt(start + 1) + '〜' + fmt(end) + '枚目）';
+        $('slotPrev').disabled = slotPage <= 0;
+        $('slotNext').disabled = slotPage >= pages - 1;
+      } else {
+        pager.classList.add('hidden'); pager.classList.remove('flex');
+      }
+      var next = $('nextSlot');
+      if (next) next.addEventListener('click', function () { addCoin(); });
+    }
+    function fmtDateTime(iso) {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function renderHistory() {
+      var list = $('historyList');
+      $('historyCount').textContent = state.history.length ? fmt(state.history.length) + '件' : '';
+      $('historyEmpty').classList.toggle('hidden', state.history.length > 0);
+      var items = state.history.slice().reverse().slice(0, 200);
+      list.innerHTML = items.map(function (h) {
+        var plus = h.delta > 0;
+        return '<li class="py-2.5 flex items-center gap-3">' +
+          '<span class="coin-500 w-8 h-8 rounded-full flex items-center justify-center text-[9px] font-extrabold text-amber-900 shrink-0" aria-hidden="true">500</span>' +
+          '<span class="text-sm text-slate-600 tabular-nums">' + fmtDateTime(h.t) + '</span>' +
+          '<span class="ml-auto font-extrabold tabular-nums ' + (plus ? 'text-amber-700' : 'text-slate-500') + '">' + (plus ? '+500円' : '−500円') + '</span>' +
+          '<span class="text-xs text-slate-500 tabular-nums w-20 text-right">計 ' + fmt(h.count * COIN) + '円</span></li>';
+      }).join('');
+    }
+    function renderChart() {
+      var canvas = $('chart');
+      $('chartEmpty').classList.toggle('hidden', state.history.length > 0);
+      canvas.style.display = state.history.length ? '' : 'none';
+      if (!state.history.length || !window.Chart) return;
+      var labels = state.history.map(function (h) { return fmtDateTime(h.t); });
+      var data = state.history.map(function (h) { return h.count * COIN; });
+      if (chart) { chart.data.labels = labels; chart.data.datasets[0].data = data; chart.update(); return; }
+      chart = new Chart(canvas, {
+        type: 'line',
+        data: { labels: labels, datasets: [{ label: '貯金額（円）', data: data, borderColor: '#d97706', backgroundColor: 'rgba(245,158,11,0.15)', fill: true, stepped: true, pointRadius: 2, pointBackgroundColor: '#d97706' }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { callback: function (v) { return fmt(v) + '円'; }, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+    function floatBadge(text) {
+      var el = document.createElement('span');
+      el.className = 'float-badge inline-block px-3 py-1 rounded-full bg-amber-500 text-white text-sm font-extrabold shadow';
+      el.textContent = text;
+      $('floatLayer').appendChild(el);
+      setTimeout(function () { el.remove(); }, 750);
+    }
+    function celebrate(kind) {
+      if (!window.confetti) return;
+      if (kind === 'goal') {
+        confetti({ particleCount: 180, spread: 100, origin: { y: 0.6 } });
+        setTimeout(function () { confetti({ particleCount: 120, angle: 60, spread: 70, origin: { x: 0, y: 0.7 } }); }, 250);
+        setTimeout(function () { confetti({ particleCount: 120, angle: 120, spread: 70, origin: { x: 1, y: 0.7 } }); }, 450);
+      } else {
+        confetti({ particleCount: 80, spread: 75, origin: { y: 0.65 } });
+      }
+    }
+
+    // ---- 操作 ----
+    function addCoin() {
+      var before = totalOf(state);
+      var next = applyDelta(state, 1, new Date().toISOString());
+      if (!next) return;
+      state = next; save(); render(true); floatBadge('+500円');
+      var m = milestoneCrossed(before, totalOf(state), state.goal);
+      if (m) celebrate(m);
+    }
+    function removeCoin() {
+      var next = applyDelta(state, -1, new Date().toISOString());
+      if (!next) return;
+      state = next; save(); render(false); floatBadge('−500円');
+    }
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'history', 'settings'].forEach(function (t) {
+        $('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(function (b) {
+        if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      if (tab === 'history') renderChart();
+      if (tab === 'settings') { $('goalInput').value = state.goal; $('goalError').classList.add('hidden'); }
+      window.scrollTo({ top: 0 });
+    }
+
+    $('addBtn').addEventListener('click', addCoin);
+    $('removeBtn').addEventListener('click', removeCoin);
+    $('undoBtn').addEventListener('click', function () {
+      var next = undoLast(state);
+      if (!next) return;
+      state = next; save(); render(false);
+    });
+    $('slotPrev').addEventListener('click', function () { if (slotPage > 0) { slotPage--; render(false); } });
+    $('slotNext').addEventListener('click', function () { slotPage++; render(false); });
+    document.querySelectorAll('.nav-btn').forEach(function (b) {
+      b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+    });
+    document.querySelectorAll('.goal-preset').forEach(function (b) {
+      b.addEventListener('click', function () { $('goalInput').value = b.dataset.goal; $('goalError').classList.add('hidden'); });
+    });
+    $('goalSave').addEventListener('click', function () {
+      var v = validateGoal($('goalInput').value);
+      if (!v.ok) {
+        $('goalError').textContent = v.error;
+        $('goalError').classList.remove('hidden');
+        return;
+      }
+      state = { goal: v.goal, count: state.count, history: state.history };
+      slotPage = 0; save(); render(false); switchTab('home');
+    });
+    $('resetBtn').addEventListener('click', function () {
+      if (!window.confirm('すべての記録（枚数・履歴・目標）をリセットします。よろしいですか？')) return;
+      state = sanitizeState(null);
+      slotPage = 0;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      save(); render(false); switchTab('home');
+    });
+
+    render(false);
+  </script>
+</body>
+</html>
