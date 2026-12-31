@@ -59,7 +59,7 @@
             <i data-lucide="map-pin-plus" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
             <span class="whitespace-nowrap">地点追加</span>
           </button>
-          <button id="refreshBtn" type="button" class="p-2 rounded-xl shrink-0 bg-slate-800/90 hover:bg-slate-700/90 text-slate-300 border border-slate-700 transition" title="最新データを再取得">
+          <button id="refreshBtn" type="button" aria-label="最新データを再取得" class="p-2 rounded-xl shrink-0 bg-slate-800/90 hover:bg-slate-700/90 text-slate-300 border border-slate-700 transition" title="最新データを再取得">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -159,7 +159,7 @@
 
       <footer class="rounded-2xl bg-slate-900/50 border border-slate-800/80 px-4 py-3 text-[11px] text-slate-400 space-y-1">
         <div><strong class="text-slate-300">出典：</strong>Open-Meteo API（JMA Seamless / ECMWF IFS / NOAA GFS / Geocoding）</div>
-        <div id="homeLastUpdatedText" class="text-slate-500"></div>
+        <div id="homeLastUpdatedText" class="text-slate-400"></div>
       </footer>
     </section>
 
@@ -265,7 +265,7 @@
           </div>
           <p id="dewTimelineText" class="text-xs text-slate-200 leading-relaxed"></p>
           <div id="dewHourlyList" class="flex flex-wrap gap-1.5"></div>
-          <p class="text-[10px] text-slate-500 leading-snug">露点差（気温−露点）が2.5°以下で高リスク、5.0°以下で中リスク。気温0°以下で高リスクの時間帯は霜として表示します。数値は各時刻の露点差です。</p>
+          <p class="text-[10px] text-slate-400 leading-snug">露点差（気温−露点）が2.5°以下で高リスク、5.0°以下で中リスク。気温0°以下で高リスクの時間帯は霜として表示します。数値は各時刻の露点差です。</p>
         </div>
 
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
@@ -274,7 +274,7 @@
             <span id="targetWindowLabel" class="text-[11px] text-slate-400 whitespace-nowrap"></span>
           </div>
           <div id="targetSuitabilityList" class="space-y-2"></div>
-          <p class="text-[10px] text-slate-500 leading-snug">月の出・入りは地点の緯度経度から計算した概算です。判定は観測時間帯の雲量・降水確率と、月が出ていない暗い時間の長さから出しています。</p>
+          <p class="text-[10px] text-slate-400 leading-snug">月の出・入りは地点の緯度経度から計算した概算です。判定は観測時間帯の雲量・降水確率と、月が出ていない暗い時間の長さから出しています。</p>
         </div>
 
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
@@ -316,7 +316,18 @@
             <button type="button" data-chart-mode="all24" class="chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">24時間</button>
           </div>
         </div>
-        <div class="relative h-64 w-full"><canvas id="hourlyChart"></canvas></div>
+        <div class="relative h-64 w-full"><canvas id="hourlyChart" role="img" aria-label="時間帯別の雲量と気温のグラフ。数値は下の数値表でも確認できます。">時間帯別の雲量と気温のグラフです。数値は下の数値表で確認できます。</canvas></div>
+        <p id="hourlyChartSummary" class="text-[11px] text-slate-400 leading-snug">グラフの要約はデータ取得後に表示されます。</p>
+        <details class="rounded-2xl bg-slate-900/65 border border-slate-800 px-4 py-3">
+          <summary class="text-xs font-semibold text-slate-200 cursor-pointer">グラフの数値を表で見る</summary>
+          <div class="overflow-x-auto mt-2.5">
+            <table class="w-full text-[11px] text-slate-300 whitespace-nowrap">
+              <caption class="sr-only">時間帯別の統合雲量・JMA雲量・ECMWF雲量・気温</caption>
+              <thead><tr class="text-slate-400 border-b border-slate-800"><th scope="col" class="text-left font-semibold py-1.5 pr-3">時刻</th><th scope="col" class="text-right font-semibold py-1.5 px-2">統合雲量</th><th scope="col" class="text-right font-semibold py-1.5 px-2">JMA</th><th scope="col" class="text-right font-semibold py-1.5 px-2">ECMWF</th><th scope="col" class="text-right font-semibold py-1.5 pl-2">気温</th></tr></thead>
+              <tbody id="hourlyChartTableBody"></tbody>
+            </table>
+          </div>
+        </details>
       </div>
 
       <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
@@ -326,7 +337,7 @@
         </div>
         <div id="multiModelBars" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
         <p id="modelAgreementText" class="text-[11px] leading-snug"></p>
-        <p class="text-[10px] text-slate-500 leading-snug">一致度の判定基準：対象時間帯の平均雲量の最大差が15ポイント以下で「高」、35ポイント以下で「中」、35ポイント超で「低」。差が大きい夜は予報がブレやすいため、直前にSCW/Windyで再確認してください。</p>
+        <p class="text-[10px] text-slate-400 leading-snug">一致度の判定基準：対象時間帯の平均雲量の最大差が15ポイント以下で「高」、35ポイント以下で「中」、35ポイント超で「低」。差が大きい夜は予報がブレやすいため、直前にSCW/Windyで再確認してください。</p>
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-200">雲の高さ別内訳（対象時間帯平均）</span>
@@ -342,7 +353,7 @@
 
       <footer class="rounded-2xl bg-slate-900/50 border border-slate-800/80 px-4 py-3 text-[11px] text-slate-400 space-y-1">
         <div><strong class="text-slate-300">出典：</strong>Open-Meteo API（JMA Seamless / ECMWF IFS / NOAA GFS / Geocoding）</div>
-        <div id="lastUpdatedText" class="text-slate-500"></div>
+        <div id="lastUpdatedText" class="text-slate-400"></div>
       </footer>
     </section>
   </div>
@@ -362,10 +373,10 @@
     <div class="glass-card w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl border border-slate-700">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="search" class="w-4 h-4 text-sky-400"></i><span>観測地・市区町村を追加</span></h3>
-        <button id="closeSearchBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+        <button id="closeSearchBtn" type="button" aria-label="地点追加を閉じる" title="閉じる" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="citySearchForm" class="flex gap-2">
-        <input id="citySearchInput" type="text" placeholder="例: 秩父市、軽井沢、種子島..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+        <input id="citySearchInput" type="text" placeholder="例: 秩父市、軽井沢、種子島..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
         <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition shrink-0">検索</button>
       </form>
       <div id="citySearchResults" class="space-y-2 max-h-60 overflow-y-auto">
@@ -374,7 +385,7 @@
       <div id="customLocationSection" class="hidden space-y-2 border-t border-slate-800 pt-3">
         <div class="text-xs font-semibold text-slate-200">登録済みの追加地点</div>
         <div id="customLocationList" class="space-y-2"></div>
-        <p class="text-[10px] text-slate-500 leading-snug">初期登録の3地点（さいたま市桜区・東久留米市・奥多摩湖）は削除できません。</p>
+        <p class="text-[10px] text-slate-400 leading-snug">初期登録の3地点（さいたま市桜区・東久留米市・奥多摩湖）は削除できません。</p>
       </div>
     </div>
   </div>
@@ -1303,7 +1314,7 @@
       document.getElementById('homeDateLabel').textContent = `${dt.full} ・ ${loc.name}`;
       document.getElementById('homeWeatherLabel').textContent = wmo.label;
       document.getElementById('homeRainWind').textContent = `降水確率 ${fmtNum(d.precipitation_probability_max[i])}% ・ 風 ${fmtNum(typeof d.wind_speed_10m_max[i] === 'number' ? d.wind_speed_10m_max[i] / 3.6 : null, 1)}m/s`;
-      document.getElementById('homeTempRange').innerHTML = `<span class="text-rose-300">${fmtNum(d.temperature_2m_max[i])}°</span> <span class="text-slate-500 text-lg">/</span> <span class="text-sky-300">${fmtNum(d.temperature_2m_min[i])}°</span>`;
+      document.getElementById('homeTempRange').innerHTML = `<span class="text-rose-300">${fmtNum(d.temperature_2m_max[i])}°</span> <span class="text-slate-400 text-lg">/</span> <span class="text-sky-300">${fmtNum(d.temperature_2m_min[i])}°</span>`;
       document.getElementById('homeApparent').textContent = `体感 ${fmtNum(d.apparent_temperature_max[i])}° / ${fmtNum(d.apparent_temperature_min[i])}°`;
       document.getElementById('homeAstroHeading').textContent = dt.isToday ? '今夜の天体観測' : `${dt.short}(${dt.weekday})の夜の天体観測`;
       document.getElementById('homeClothTag').textContent = cloth.shortTag;
@@ -1358,7 +1369,7 @@
       document.getElementById('detailWeatherIcon').innerHTML = `<i data-lucide="${wmo.icon}" class="w-6 h-6 ${wmo.color}"></i>`;
       document.getElementById('clothingHeadline').textContent = cloth.headline;
       document.getElementById('detailWeatherText').textContent = `${wmo.label} ・ 降水確率 ${fmtNum(d.precipitation_probability_max[i])}% ・ 風 ${fmtNum(typeof d.wind_speed_10m_max[i] === 'number' ? d.wind_speed_10m_max[i] / 3.6 : null, 1)}m/s`;
-      document.getElementById('detailTempRange').innerHTML = `<span class="text-rose-300">${fmtNum(d.temperature_2m_max[i], 1)}°</span> <span class="text-slate-500 text-sm">/</span> <span class="text-sky-300">${fmtNum(d.temperature_2m_min[i], 1)}°</span>`;
+      document.getElementById('detailTempRange').innerHTML = `<span class="text-rose-300">${fmtNum(d.temperature_2m_max[i], 1)}°</span> <span class="text-slate-400 text-sm">/</span> <span class="text-sky-300">${fmtNum(d.temperature_2m_min[i], 1)}°</span>`;
       document.getElementById('detailTempMeta').textContent = `体感 ${fmtNum(d.apparent_temperature_max[i])}° / ${fmtNum(d.apparent_temperature_min[i])}°`;
       document.getElementById('clothingAlertTags').innerHTML = cloth.alerts.map(a => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${a.cls}">${a.text}</span>`).join('');
       document.getElementById('outfitLayersGrid').innerHTML = [
@@ -1403,7 +1414,7 @@
       document.getElementById('dewWindowLabel').textContent = astro.modeLabel;
       document.getElementById('dewTimelineText').textContent = astro.dewInfo.text;
       const dewChipCls = { high: 'bg-rose-500/15 text-rose-200 border-rose-500/35', mid: 'bg-amber-500/15 text-amber-200 border-amber-500/35', low: 'bg-slate-900/80 text-slate-300 border-slate-800' };
-      document.getElementById('dewHourlyList').innerHTML = astro.dewInfo.hours.map(h => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${h.level ? dewChipCls[h.level] : 'bg-slate-900/80 text-slate-500 border-slate-800'}">${h.label} ${h.spread === null ? '—（欠測）' : `${fmtNum(h.spread, 1)}°${h.frost ? ' 霜' : ''}`}</span>`).join('');
+      document.getElementById('dewHourlyList').innerHTML = astro.dewInfo.hours.map(h => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${h.level ? dewChipCls[h.level] : 'bg-slate-900/80 text-slate-400 border-slate-800'}">${h.label} ${h.spread === null ? '—（欠測）' : `${fmtNum(h.spread, 1)}°${h.frost ? ' 霜' : ''}`}</span>`).join('');
       document.getElementById('effectiveCloudLabel').textContent = `実効雲量 ${astro.avgEffective}%`;
       const bdGrid = document.getElementById('scoreBreakdownGrid');
       bdGrid.className = `grid grid-cols-2 ${astro.breakdownItems.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-2`;
@@ -1455,7 +1466,7 @@
         <a href="${windyUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-500/35 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>Windy (雲量)</span></a>
         <a href="${scwUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/35 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>SCW (衛星・2km)</span></a>
         <a href="https://weather-gpv.info/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>GPV気象予報</span></a>
-        <span class="w-full text-[10px] text-slate-500 leading-snug">Windy・SCWは表示中の地点を中心に開きます。GPV気象予報はURLで地点を指定できないため、開いた先でエリアを選んでください。</span>`;
+        <span class="w-full text-[10px] text-slate-400 leading-snug">Windy・SCWは表示中の地点を中心に開きます。GPV気象予報はURLで地点を指定できないため、開いた先でエリアを選んでください。</span>`;
     }
 
     function renderHourlyChart(data) {
@@ -1467,6 +1478,20 @@
       for (let i = start; i <= end; i++) {
         const cm = getHourCloudModels(h, i);
         labels.push(h.time[i].slice(11, 16)); ensemble.push(cm.ensemble); jmaArr.push(cm.jma); ecmwfArr.push(cm.ecmwf); temps.push(h.temperature_2m[i]);
+      }
+      // グラフの代替テキスト（要約）と数値表を同じデータから生成する
+      if (!labels.length) {
+        document.getElementById('hourlyChartSummary').textContent = '表示できる時間帯のデータがありません。';
+        document.getElementById('hourlyChartTableBody').innerHTML = '';
+      } else {
+      const finiteTemps = temps.filter(v => typeof v === 'number' && Number.isFinite(v));
+      const clearestIdx = ensemble.indexOf(Math.min(...ensemble));
+      const avgEnsemble = Math.round(ensemble.reduce((a, b) => a + b, 0) / ensemble.length);
+      const rangeLabel = state.chartMode === 'night' ? '夜間（18–05時）' : '24時間';
+      const chartSummary = `${rangeLabel}の統合雲量は平均${avgEnsemble}%（最小${ensemble[clearestIdx]}%・${labels[clearestIdx]}、最大${Math.max(...ensemble)}%）${finiteTemps.length ? `、気温は${fmtNum(Math.min(...finiteTemps), 1)}〜${fmtNum(Math.max(...finiteTemps), 1)}°` : ''}です。`;
+      document.getElementById('hourlyChartSummary').textContent = chartSummary;
+      document.getElementById('hourlyChart').setAttribute('aria-label', `時間帯別の雲量と気温のグラフ。${chartSummary}時刻ごとの数値は下の数値表でも確認できます。`);
+      document.getElementById('hourlyChartTableBody').innerHTML = labels.map((label, idx) => `<tr class="border-b border-slate-800/60 last:border-0"><th scope="row" class="text-left font-medium text-slate-200 py-1.5 pr-3">${label}</th><td class="text-right py-1.5 px-2">${ensemble[idx]}%</td><td class="text-right py-1.5 px-2">${jmaArr[idx]}%</td><td class="text-right py-1.5 px-2">${ecmwfArr[idx]}%</td><td class="text-right py-1.5 pl-2">${fmtNum(temps[idx], 1)}${typeof temps[idx] === 'number' && Number.isFinite(temps[idx]) ? '°' : ''}</td></tr>`).join('');
       }
       const ctx = document.getElementById('hourlyChart').getContext('2d');
       if (state.chartInstance) state.chartInstance.destroy();
