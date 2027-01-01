@@ -131,6 +131,7 @@
                 <div id="homeAstroNote" class="text-[11px] text-amber-200/90 leading-snug"></div>
                 <div id="homeAstroTarget" class="text-[11px] text-slate-300 leading-snug"></div>
                 <div id="homeAstroDew" class="text-[11px] text-slate-300 leading-snug"></div>
+                <div id="homeAstroWind" class="text-[11px] text-slate-300 leading-snug"></div>
                 <div id="homeAstroConfidence" class="text-[11px] text-slate-300 leading-snug"></div>
               </div>
               <div class="relative w-14 h-14 shrink-0">
@@ -266,6 +267,16 @@
           <p id="dewTimelineText" class="text-xs text-slate-200 leading-relaxed"></p>
           <div id="dewHourlyList" class="flex flex-wrap gap-1.5"></div>
           <p class="text-[10px] text-slate-400 leading-snug">露点差（気温−露点）が2.5°以下で高リスク、5.0°以下で中リスク。気温0°以下で高リスクの時間帯は霜として表示します。数値は各時刻の露点差です。</p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-slate-200 flex items-center gap-1.5"><i data-lucide="wind" class="w-3.5 h-3.5 text-sky-400"></i><span>風リスクの時間帯</span></span>
+            <span id="windWindowLabel" class="text-[11px] text-slate-400 whitespace-nowrap"></span>
+          </div>
+          <p id="windTimelineText" class="text-xs text-slate-200 leading-relaxed"></p>
+          <div id="windHourlyList" class="flex flex-wrap gap-1.5"></div>
+          <p class="text-[10px] text-slate-400 leading-snug">風速6m/s以上または突風10m/s以上で高リスク（ブレ注意）、風速4m/s以上または突風7m/s以上で中リスク。数値は各時刻の風速（突風）m/sです。</p>
         </div>
 
         <div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 space-y-2.5">
@@ -888,7 +899,8 @@
         list.push({
           hourLabel: h.time[i].slice(11, 16), temp: safeNum(h.temperature_2m[i], null),
           rainProb: safeNum(h.precipitation_probability[i], 0), humidity: safeNum(h.relative_humidity_2m[i], null),
-          windKmh: safeNum(h.wind_speed_10m[i], null), dewPoint: safeNum(h.dew_point_2m[i], null), ...getHourCloudModels(h, i)
+          windKmh: safeNum(h.wind_speed_10m[i], null), gustKmh: safeNum(h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, null),
+          dewPoint: safeNum(h.dew_point_2m[i], null), ...getHourCloudModels(h, i)
         });
       }
       return list;
@@ -935,6 +947,72 @@
       }
       if (missing) text += `（${missing}時間分は欠測のため、その時間帯は未判定）`;
       return { text, shortText, hours: pts, missing };
+    }
+
+    // 風リスクの時間帯: 時間別の風速・突風から、風が強い時間帯と収まる時刻を出す。
+    // 高リスクは風速6m/s以上または突風10m/s以上、中リスクは風速4m/s以上または突風7m/s以上
+    // （望遠鏡・カメラのブレが気になり始める目安）。突風が欠測の時間は風速のみで判定し、
+    // 風速・突風とも欠測の時間は未判定として明示する（旧キャッシュには突風が無い）。
+    function windTimelineInfo(night) {
+      const pts = night.map(x => {
+        const windMs = typeof x.windKmh === 'number' ? x.windKmh / 3.6 : null;
+        const gustMs = typeof x.gustKmh === 'number' ? x.gustKmh / 3.6 : null;
+        const hr = parseInt(x.hourLabel.slice(0, 2), 10);
+        const level = (windMs === null && gustMs === null) ? null
+          : (windMs >= 6 - 1e-6 || gustMs >= 10 - 1e-6) ? 'high'
+          : (windMs >= 4 - 1e-6 || gustMs >= 7 - 1e-6) ? 'mid' : 'low';
+        return { label: `${hr < 12 ? '翌' : ''}${hr}時`, hourLabel: x.hourLabel, windMs, gustMs, level };
+      });
+      const valid = pts.filter(p => p.level !== null), missing = pts.length - valid.length;
+      const gustMissing = valid.filter(p => p.gustMs === null).length;
+      if (!valid.length) {
+        return { text: '風速・突風 —（欠測）のため、風リスクの時間帯は判定できません。', shortText: '風リスク —（欠測）', hours: pts, missing, worstLevel: null, maxWindMs: null, maxGustMs: null };
+      }
+      const windVals = valid.map(p => p.windMs).filter(v => v !== null);
+      const gustVals = valid.map(p => p.gustMs).filter(v => v !== null);
+      const maxWindMs = windVals.length ? Math.max(...windVals) : null;
+      const maxGustMs = gustVals.length ? Math.max(...gustVals) : null;
+      const maxNote = `最大風速 ${fmtNum(maxWindMs, 1)}m/s${maxGustMs !== null ? `・最大突風 ${fmtNum(maxGustMs, 1)}m/s` : ''}`;
+      const worstLevel = valid.some(p => p.level === 'high') ? 'high' : valid.some(p => p.level === 'mid') ? 'mid' : 'low';
+      // 中・高リスクが続く区間を集める（欠測は区間を切る）
+      const intervals = [];
+      pts.forEach((p, idx) => {
+        if (p.level !== 'mid' && p.level !== 'high') return;
+        const last = intervals[intervals.length - 1];
+        if (last && last.endIdx === idx - 1) { last.endIdx = idx; last.end = p; if (p.level === 'high') last.hasHigh = true; }
+        else intervals.push({ startIdx: idx, endIdx: idx, start: p, end: p, hasHigh: p.level === 'high' });
+      });
+      const rangeLabel = iv => iv.start === iv.end ? `${iv.start.label}ごろ` : `${iv.start.label}〜${iv.end.label}ごろ`;
+      let text, shortText;
+      if (!intervals.length) {
+        text = `観測時間帯を通して風は穏やかです（${maxNote}）。`;
+        shortText = `風は穏やか（最大 ${fmtNum(maxWindMs, 1)}${maxGustMs !== null ? `／突風 ${fmtNum(maxGustMs, 1)}` : ''}m/s）`;
+      } else {
+        const strongWord = worstLevel === 'high' ? '風が強く' : '風がやや強く';
+        const first = intervals[0], lastIv = intervals[intervals.length - 1];
+        const calmAfter = lastIv.endIdx < pts.length - 1 && pts[lastIv.endIdx + 1].level === 'low' ? pts[lastIv.endIdx + 1] : null;
+        if (intervals.length === 1 && first.startIdx === 0 && calmAfter) {
+          text = `${rangeLabel(first)}は${strongWord}、${calmAfter.label}ごろから収まる見込みです（${maxNote}）。`;
+        } else if (intervals.length === 1 && first.startIdx === 0) {
+          text = `観測時間帯を通して${strongWord}、終わり（${lastIv.end.label}）まで収まらない見込みです（${maxNote}）。`;
+        } else if (intervals.length === 1 && calmAfter) {
+          text = `${rangeLabel(first)}に${strongWord}なり、${calmAfter.label}ごろから収まる見込みです（${maxNote}）。`;
+        } else if (intervals.length === 1) {
+          text = `${first.start.label}ごろから${strongWord}なり、終わり（${lastIv.end.label}）まで収まらない見込みです（${maxNote}）。`;
+        } else {
+          text = `${intervals.map(rangeLabel).join('と')}に${strongWord}なります（${maxNote}）。`
+            + (calmAfter ? `${calmAfter.label}ごろから収まる見込みです。` : `終わり（${lastIv.end.label}）まで収まらない見込みです。`);
+        }
+        text += worstLevel === 'high'
+          ? '短い露出を多枚撮ってブレたコマを除く、風よけの陰に置く・三脚を低くする等の対策を。'
+          : '長めの露出ではブレに注意し、風よけの陰や三脚を低くする工夫を。';
+        shortText = `${worstLevel === 'high' ? '風注意' : '風やや強め'} ${intervals.map(rangeLabel).join('・')}（${maxGustMs !== null ? `最大突風 ${fmtNum(maxGustMs, 1)}m/s` : `最大風速 ${fmtNum(maxWindMs, 1)}m/s`}）`;
+      }
+      if (gustMissing) text += gustMissing === valid.length
+        ? '（突風は欠測のため風速のみで判定）'
+        : `（突風が欠測の${gustMissing}時間分は風速のみで判定）`;
+      if (missing) text += `（${missing}時間分は欠測のため、その時間帯は未判定）`;
+      return { text, shortText, hours: pts, missing, worstLevel, maxWindMs, maxGustMs };
     }
 
     function evaluateStargazing(data, dayIndex, obsMode = 'expedition', loc = null) {
@@ -1048,6 +1126,7 @@
       if (dayPrecipNote) reason += ` ${dayPrecipNote}`;
       const dewRisk = minDewSpread === null ? '—' : minDewSpread <= 2.5 ? '高' : minDewSpread <= 5.0 ? '中' : '低';
       const dewInfo = dewTimelineInfo(night);
+      const windInfo = windTimelineInfo(night);
       // 対象別判定には地点の緯度経度（月の出・入り）が必要。地点不明時は判定を出さない
       let moonNight = null, targetInfo = null;
       if (loc && typeof loc.lat === 'number' && typeof loc.lon === 'number') {
@@ -1058,7 +1137,7 @@
       return {
         score: total, obsMode, modeLabel, dayPrecipNote, windowLabel: obsMode === 'local' ? '21:00 〜 24:00 (近場)' : '19:00 〜 翌03:00 (遠征)',
         verdictShort, verdictTitle, badgeClass, ringColor, avgCloud, avgEffective: evalEffective, avgJma, avgEcmwf, avgGfs,
-        avgLow, avgMid, avgHigh, spread, confidenceLevel, confidenceJa, confidenceLabel, confidenceText, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread, dewInfo,
+        avgLow, avgMid, avgHigh, spread, confidenceLevel, confidenceJa, confidenceLabel, confidenceText, maxRainProb, avgHumidity, minTemp, avgWindMs, dewRisk, minDewSpread, dewInfo, windInfo,
         bestWindow, reason, breakdownItems, moon, moonNight, targetInfo
       };
     }
@@ -1186,11 +1265,15 @@
         document.getElementById('homeAstroNote').textContent = '';
         document.getElementById('homeAstroTarget').textContent = '';
         document.getElementById('homeAstroDew').textContent = '';
+        document.getElementById('homeAstroWind').textContent = '';
         document.getElementById('homeAstroConfidence').textContent = '';
         document.getElementById('modelAgreementText').textContent = '';
         document.getElementById('dewWindowLabel').textContent = '';
         document.getElementById('dewTimelineText').textContent = '';
         document.getElementById('dewHourlyList').innerHTML = '';
+        document.getElementById('windWindowLabel').textContent = '';
+        document.getElementById('windTimelineText').textContent = '';
+        document.getElementById('windHourlyList').innerHTML = '';
         document.getElementById('moonTimesText').textContent = '';
         document.getElementById('moonImpactText').textContent = '';
         document.getElementById('targetWindowLabel').textContent = '';
@@ -1328,6 +1411,9 @@
       const homeDewEl = document.getElementById('homeAstroDew');
       homeDewEl.textContent = astro.dewInfo.shortText;
       homeDewEl.className = `text-[11px] leading-snug ${astro.dewRisk === '高' ? 'text-amber-200/90' : 'text-slate-300'}`;
+      const homeWindEl = document.getElementById('homeAstroWind');
+      homeWindEl.textContent = astro.windInfo.shortText;
+      homeWindEl.className = `text-[11px] leading-snug ${astro.windInfo.worstLevel === 'high' ? 'text-amber-200/90' : 'text-slate-300'}`;
       const homeConfEl = document.getElementById('homeAstroConfidence');
       homeConfEl.textContent = astro.confidenceText;
       homeConfEl.className = `text-[11px] leading-snug ${astro.confidenceLevel === 'low' || astro.confidenceLevel === 'unknown' ? 'text-amber-200/90' : astro.confidenceLevel === 'high' ? 'text-emerald-200/90' : 'text-slate-300'}`;
@@ -1409,12 +1495,15 @@
         { l: '統合雲量', v: `${astro.avgCloud}%`, s: `実効 ${astro.avgEffective}%`, ic: 'cloud' },
         { l: '夜間降水', v: `${astro.maxRainProb}%`, s: astro.maxRainProb < 20 ? '安心' : '注意', ic: 'droplets' },
         { l: '結露リスク', v: astro.dewRisk, s: astro.minDewSpread === null ? '露点差 —（欠測）' : `露点差の最小 ${fmtNum(astro.minDewSpread, 1)}°`, ic: 'thermometer-snowflake' },
-        { l: '夜間風速', v: astro.avgWindMs === null ? '—' : `${fmtNum(astro.avgWindMs, 1)} m/s`, s: astro.avgWindMs === null ? '欠測' : astro.avgWindMs <= 4 ? '安定' : 'ブレ注意', ic: 'wind' }
+        { l: '夜間風速', v: astro.avgWindMs === null ? '—' : `${fmtNum(astro.avgWindMs, 1)} m/s`, s: astro.avgWindMs === null ? '欠測' : astro.windInfo.maxGustMs !== null ? `最大突風 ${fmtNum(astro.windInfo.maxGustMs, 1)} m/s` : astro.avgWindMs <= 4 ? '安定' : 'ブレ注意', ic: 'wind' }
       ].map(m => `<div class="rounded-2xl bg-slate-900/65 border border-slate-800 p-3 space-y-1"><div class="text-[11px] text-slate-400 flex items-center gap-1"><i data-lucide="${m.ic}" class="w-3 h-3 text-sky-400"></i><span>${m.l}</span></div><div class="text-sm font-bold text-white">${m.v}</div><div class="text-[10px] text-slate-400">${m.s}</div></div>`).join('');
       document.getElementById('dewWindowLabel').textContent = astro.modeLabel;
       document.getElementById('dewTimelineText').textContent = astro.dewInfo.text;
       const dewChipCls = { high: 'bg-rose-500/15 text-rose-200 border-rose-500/35', mid: 'bg-amber-500/15 text-amber-200 border-amber-500/35', low: 'bg-slate-900/80 text-slate-300 border-slate-800' };
       document.getElementById('dewHourlyList').innerHTML = astro.dewInfo.hours.map(h => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${h.level ? dewChipCls[h.level] : 'bg-slate-900/80 text-slate-400 border-slate-800'}">${h.label} ${h.spread === null ? '—（欠測）' : `${fmtNum(h.spread, 1)}°${h.frost ? ' 霜' : ''}`}</span>`).join('');
+      document.getElementById('windWindowLabel').textContent = astro.modeLabel;
+      document.getElementById('windTimelineText').textContent = astro.windInfo.text;
+      document.getElementById('windHourlyList').innerHTML = astro.windInfo.hours.map(h => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${h.level ? dewChipCls[h.level] : 'bg-slate-900/80 text-slate-400 border-slate-800'}">${h.label} ${h.level === null ? '—（欠測）' : `${fmtNum(h.windMs, 1)}（突風 ${h.gustMs === null ? '—' : fmtNum(h.gustMs, 1)}）`}</span>`).join('');
       document.getElementById('effectiveCloudLabel').textContent = `実効雲量 ${astro.avgEffective}%`;
       const bdGrid = document.getElementById('scoreBreakdownGrid');
       bdGrid.className = `grid grid-cols-2 ${astro.breakdownItems.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-2`;
@@ -1518,7 +1607,7 @@
     }
 
     async function fetchLocationWeather(loc) {
-      const baseUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&hourly=temperature_2m,cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m,dew_point_2m&timezone=Asia%2FTokyo&forecast_days=7`;
+      const baseUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&hourly=temperature_2m,cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,dew_point_2m&timezone=Asia%2FTokyo&forecast_days=7`;
       const mmUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&models=jma_seamless,ecmwf_ifs025,gfs_seamless&timezone=Asia%2FTokyo&forecast_days=7`;
       const [r1, r2] = await Promise.all([fetch(baseUrl), fetch(mmUrl).catch(() => null)]);
       if (!r1.ok) throw new Error('HTTP ' + r1.status);
